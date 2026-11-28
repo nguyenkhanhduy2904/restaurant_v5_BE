@@ -26,13 +26,12 @@ public class ProductIngredient {
     private Ingredient ingredient;
 
     @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id", nullable = false)
-    private Product product;
-
-    @NotNull
     @Column(name = "quantity", nullable = false, precision = 10)
     private BigDecimal quantity;
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_size_id", nullable = false)
+    private ProductSize productSize;
 
 
 }

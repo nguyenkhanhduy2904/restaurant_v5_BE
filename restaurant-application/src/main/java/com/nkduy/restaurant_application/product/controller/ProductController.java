@@ -2,6 +2,8 @@ package com.nkduy.restaurant_application.product.controller;
 
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.product.dto.request.*;
+import com.nkduy.restaurant_application.product.dto.request.newpackage.CreateProductRequest;
+import com.nkduy.restaurant_application.product.dto.response.CreateProductResponse;
 import com.nkduy.restaurant_application.product.dto.response.ProductResponse;
 import com.nkduy.restaurant_application.product.dto.response.ProductSummaryResponse;
 import com.nkduy.restaurant_application.product.dto.response.TagResponse;
@@ -27,10 +29,13 @@ public class ProductController {
 
     @PostMapping("/create-product")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<ProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request){
+    public ApiResponse<CreateProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request){
         return ApiResponse.ok(productService.createProduct(request));
 
     }
+
+
+
     @PostMapping("/create-tag")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TagResponse> createTag(@Valid @RequestBody CreateTagRequest request){
@@ -50,10 +55,10 @@ public class ProductController {
     }
 
 
-    @GetMapping("/{id}")
-    public ApiResponse<ProductResponse> getProduct(@PathVariable String id){
-        return ApiResponse.ok(productService.getProductById(id));
-    }
+//    @GetMapping("/{id}")
+//    public ApiResponse<ProductResponse> getProduct(@PathVariable String id){
+//        return ApiResponse.ok(productService.getProductById(id));
+//    }
 
 
     @GetMapping("/tag")
@@ -81,11 +86,11 @@ public class ProductController {
         return ApiResponse.ok(productService.updateTag(id, request));
     }
 
-    @PatchMapping("/{id}")
-    public ApiResponse<ProductResponse> updateProduct(@PathVariable String id, @Valid @RequestBody UpdateProductRequest request){
-
-        return ApiResponse.ok(productService.updateProduct(id, request));
-    }
+//    @PatchMapping("/{id}")
+//    public ApiResponse<ProductResponse> updateProduct(@PathVariable String id, @Valid @RequestBody UpdateProductRequest request){
+//
+//        return ApiResponse.ok(productService.updateProduct(id, request));
+//    }
 
 
 

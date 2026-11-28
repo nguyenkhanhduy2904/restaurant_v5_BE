@@ -10,13 +10,16 @@ import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
 import com.nkduy.restaurant_application.ingredient.repository.IngredientRepository;
 import com.nkduy.restaurant_application.mapper.ProductMapper;
 import com.nkduy.restaurant_application.product.dto.request.*;
+import com.nkduy.restaurant_application.product.dto.request.newpackage.CreateProductRequest;
+import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductIngredientRequest;
+import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductOptionItemRequest;
+import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductOptionRequest;
+import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductSizeRequest;
+import com.nkduy.restaurant_application.product.dto.response.CreateProductResponse;
 import com.nkduy.restaurant_application.product.dto.response.ProductResponse;
 import com.nkduy.restaurant_application.product.dto.response.ProductSummaryResponse;
 import com.nkduy.restaurant_application.product.dto.response.TagResponse;
-import com.nkduy.restaurant_application.product.entity.Product;
-import com.nkduy.restaurant_application.product.entity.ProductImage;
-import com.nkduy.restaurant_application.product.entity.ProductIngredient;
-import com.nkduy.restaurant_application.product.entity.Tag;
+import com.nkduy.restaurant_application.product.entity.*;
 import com.nkduy.restaurant_application.product.repository.ProductImageRepository;
 import com.nkduy.restaurant_application.product.repository.ProductIngredientRepository;
 import com.nkduy.restaurant_application.product.repository.ProductRepository;
@@ -52,83 +55,192 @@ public class ProductService {
     private final StorageUrlService storageUrlService;
 
 
+
     @Transactional
-    public ProductResponse createProduct(CreateProductRequest request) {
-        //validate tags
+    public CreateProductResponse createProduct(CreateProductRequest request) {
+
+        //get tags
         List<Tag> foundTags = tagRepository.findAllById(request.tagIds());
 
         if(foundTags.size() != request.tagIds().size()){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
         }
 
-        //validate ingredients
-        List<Ingredient> ingredients = ingredientRepository.findAllById(request.ingredientMap().keySet());
-        if(ingredients.size() != request.ingredientMap().size()){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more ingredients not found");
-        }
+        //create product entity
+        Product product = Product.builder()
 
-        //create product
-        Product newProduct = Product.builder()
                 .name(request.name())
                 .unitPrice(request.unitPrice())
-                .description(request.description())
-                .tags(new HashSet<>(foundTags))
+                .description(request.desc())
+                        .tags(new HashSet<>(foundTags))
                 .build();
-        Product savedProduct = productRepository.save(newProduct);
 
+        //create product options
+        List<ProductOption> options = request.options().stream().map(productOptionRequest -> buildProductOption(product,productOptionRequest)).toList();
+        product.setOptions(options);
 
-
-        //create product ingredients
-        List<ProductIngredient> rs = new ArrayList<>();
-
-        for(Ingredient i : ingredients ){
-            Double qty = request.ingredientMap().get(i.getId());
-            ProductIngredient productIngredient = ProductIngredient.builder()
-
-                    .ingredient(i)
-                    .product(savedProduct)
-                    .quantity(BigDecimal.valueOf(qty))
-                    .build();
-
-            rs.add(productIngredient);
-
-        }
-        productIngredientRepository.saveAll(rs);
-
+        //create product sizes
+        List<ProductSize> sizes = request.sizes().stream().map(productSizeRequest -> buildProductSize(product,productSizeRequest)).toList();
+        product.setSizes(sizes);
 
         //create product images
+        product.setImages(buildProductImages(product, request.uploadIds()));
+
+
+        Product saved =  productRepository.save(product);
+
+        return productMapper.toCreateProductResponse(saved);
+    }
+
+    public ProductOption buildProductOption(Product product,ProductOptionRequest request){
+
+        ProductOption option = ProductOption.builder()
+
+                .product(product)
+                .name(request.name())
+                .isRequire(request.isRequired())
+                .build();
+        List<ProductOptionItem> items = request.optionItems().stream().map(productOptionItemRequest -> buildProductOptionItem(option,productOptionItemRequest)).toList();
+
+
+        option.setItems(items);
+        return option;
+        
+    }
+
+    public ProductOptionItem buildProductOptionItem(ProductOption option,ProductOptionItemRequest request){
+
+        return ProductOptionItem.builder()
+                .name(request.name())
+                .option(option)
+                .build();
+    }
+
+
+    public ProductSize buildProductSize(Product product, ProductSizeRequest request){
+        ProductSize size = ProductSize.builder()
+
+                .sizeName(request.name())
+                .additionPrice(request.additionalPrice())
+                .product(product)
+                .build();
+
+        List<ProductIngredient> ingredients = request.ingredients().stream().map(productIngredientRequest -> buildProductIngredient(size,productIngredientRequest)).toList();
+        size.setProductIngredients(ingredients);
+        return size;
+    }
+
+
+    public ProductIngredient buildProductIngredient(ProductSize productSize, ProductIngredientRequest request){
+        Ingredient ingredient = ingredientRepository.findById(request.ingredientId()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
+
+        return ProductIngredient.builder()
+
+                .ingredient(ingredient)
+                .quantity(request.quantity())
+                .productSize(productSize)
+                .build();
+    }
+
+
+    public List<ProductImage> buildProductImages(Product product, Map<Integer, String> uploadIds ){
         List<ProductImage> images = new ArrayList<>();
-        if(request.images() != null){
+        for (Map.Entry<Integer, String> entry : uploadIds.entrySet()) {
+            String objectKey = uploadImageService.getImageObjectKey(entry.getValue());
+            ProductImage productImage = ProductImage.builder()
 
-            List<Upload> uploads = uploadImageService.getUploads(
-                    request.images().values().stream().toList());
+                    .displayOrder(Long.valueOf(entry.getKey()))
 
-            Map<String, Upload> uploadMap = uploads.stream()
-                    .collect(Collectors.toMap(Upload::getId, Function.identity()));
+                    .product(product)
+                    .objectKey(objectKey)
+                    .build();
+            images.add(productImage);
 
-            for (Map.Entry<Integer, String> entry : request.images().entrySet()) {
-
-                Upload upload = uploadMap.get(entry.getValue());
-
-                ProductImage productImage = ProductImage.builder()
-                        .objectKey(upload.getObjectKey())
-                        .displayOrder(Long.valueOf(entry.getKey()))
-                        .product(savedProduct)
-                        .build();
-
-                images.add(productImage);
-
-                // Change upload status
-                uploadImageService.changeUploadStatus(upload, UploadStatus.ATTACHED);
-
-
-            }
-            productImageRepository.saveAll(images);
         }
-        return productMapper.toProductResponse(savedProduct, request.images(), productIngredientService.getProductIngredients(savedProduct));
-
+        return images;
 
     }
+
+
+
+
+//    @Transactional
+//    public ProductResponse createProduct(CreateProductRequest request) {
+//        //validate tags
+//        List<Tag> foundTags = tagRepository.findAllById(request.tagIds());
+//
+//        if(foundTags.size() != request.tagIds().size()){
+//            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
+//        }
+//
+//        //validate ingredients
+//        List<Ingredient> ingredients = ingredientRepository.findAllById(request.ingredientMap().keySet());
+//        if(ingredients.size() != request.ingredientMap().size()){
+//            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more ingredients not found");
+//        }
+//
+//        //create product
+//        Product newProduct = Product.builder()
+//                .name(request.name())
+//                .unitPrice(request.unitPrice())
+//                .description(request.description())
+//                .tags(new HashSet<>(foundTags))
+//                .build();
+//        Product savedProduct = productRepository.save(newProduct);
+//
+//
+//
+//        //create product ingredients
+//        List<ProductIngredient> rs = new ArrayList<>();
+//
+//        for(Ingredient i : ingredients ){
+//            Double qty = request.ingredientMap().get(i.getId());
+//            ProductIngredient productIngredient = ProductIngredient.builder()
+//
+//                    .ingredient(i)
+//                    .product(savedProduct)
+//                    .quantity(BigDecimal.valueOf(qty))
+//                    .build();
+//
+//            rs.add(productIngredient);
+//
+//        }
+//        productIngredientRepository.saveAll(rs);
+//
+//
+//        //create product images
+//        List<ProductImage> images = new ArrayList<>();
+//        if(request.images() != null){
+//
+//            List<Upload> uploads = uploadImageService.getUploads(
+//                    request.images().values().stream().toList());
+//
+//            Map<String, Upload> uploadMap = uploads.stream()
+//                    .collect(Collectors.toMap(Upload::getId, Function.identity()));
+//
+//            for (Map.Entry<Integer, String> entry : request.images().entrySet()) {
+//
+//                Upload upload = uploadMap.get(entry.getValue());
+//
+//                ProductImage productImage = ProductImage.builder()
+//                        .objectKey(upload.getObjectKey())
+//                        .displayOrder(Long.valueOf(entry.getKey()))
+//                        .product(savedProduct)
+//                        .build();
+//
+//                images.add(productImage);
+//
+//                // Change upload status
+//                uploadImageService.changeUploadStatus(upload, UploadStatus.ATTACHED);
+//
+//
+//            }
+//            productImageRepository.saveAll(images);
+//        }
+//        return productMapper.toProductResponse(savedProduct, request.images(), productIngredientService.getProductIngredients(savedProduct));
+//
+//
+//    }
 
     @Transactional
     public TagResponse createTag(CreateTagRequest request) {
@@ -211,68 +323,68 @@ public class ProductService {
 
     }
 
-    @Transactional
-    public ProductResponse updateProduct(String id, UpdateProductRequest request) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-
-
-        if (request.name() != null && !request.name().isBlank()) {
-            product.setName(request.name().trim());
-        }
-        if (request.description() != null) {
-            product.setDescription(request.description().trim()); // allows clearing it
-        }
-        if (request.unitPrice() != null) {
-            product.setUnitPrice(request.unitPrice());
-        }
-        if (request.status() != null) {
-            product.setStatus(request.status());
-        }
-        if(request.availableAtEveryBranch() != null || request.excludedBranchIds() != null){
-            if (request.availableAtEveryBranch() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "availableAtEveryBranch is required when excludedBranchIds is sent");
-            }
-            branchProductService.syncForProduct(product, request.availableAtEveryBranch(), request.excludedBranchIds());
-
-        }
-
-        if (request.tagIds() != null) {
-            List<Tag> tags = tagRepository.findAllById(request.tagIds());
-            if (tags.size() != request.tagIds().size()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
-            }
-            product.setTags(new HashSet<>(tags));
-        }
-
-        if (request.ingredientMap() != null) {
-           productIngredientService.syncProductIngredients(product, request.ingredientMap());
-        }
-
-        Product saved = productRepository.save(product);
-
-
-
-        return productMapper.toProductResponse(saved, null, productIngredientService.getProductIngredients(saved));
-    }
-
-
-    public ProductResponse getProductById(String id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-
-        Map<Integer, String> imageUrls = productImageRepository
-                .findAllByProductIdOrderByDisplayOrderAsc(product.getId())
-                .stream()
-                .collect(Collectors.toMap(
-                        image -> image.getDisplayOrder().intValue(),
-                        image -> storageUrlService.getPublicUrl(image.getObjectKey()),
-                        (a, b) -> a,
-                        LinkedHashMap::new
-                ));
-        return productMapper.toProductResponse(product, imageUrls, productIngredientService.getProductIngredients(product));
-    }
+//    @Transactional
+//    public ProductResponse updateProduct(String id, UpdateProductRequest request) {
+//        Product product = productRepository.findById(id)
+//                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+//
+//
+//        if (request.name() != null && !request.name().isBlank()) {
+//            product.setName(request.name().trim());
+//        }
+//        if (request.description() != null) {
+//            product.setDescription(request.description().trim()); // allows clearing it
+//        }
+//        if (request.unitPrice() != null) {
+//            product.setUnitPrice(request.unitPrice());
+//        }
+//        if (request.status() != null) {
+//            product.setStatus(request.status());
+//        }
+//        if(request.availableAtEveryBranch() != null || request.excludedBranchIds() != null){
+//            if (request.availableAtEveryBranch() == null) {
+//                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+//                        "availableAtEveryBranch is required when excludedBranchIds is sent");
+//            }
+//            branchProductService.syncForProduct(product, request.availableAtEveryBranch(), request.excludedBranchIds());
+//
+//        }
+//
+//        if (request.tagIds() != null) {
+//            List<Tag> tags = tagRepository.findAllById(request.tagIds());
+//            if (tags.size() != request.tagIds().size()) {
+//                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
+//            }
+//            product.setTags(new HashSet<>(tags));
+//        }
+//
+//        if (request.ingredientMap() != null) {
+//           productIngredientService.syncProductIngredients(product, request.ingredientMap());
+//        }
+//
+//        Product saved = productRepository.save(product);
+//
+//
+//
+//        return productMapper.toProductResponse(saved, null, productIngredientService.getProductIngredients(saved));
+//    }
+//
+//
+//    public ProductResponse getProductById(String id) {
+//        Product product = productRepository.findById(id)
+//                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+//
+//        Map<Integer, String> imageUrls = productImageRepository
+//                .findAllByProductIdOrderByDisplayOrderAsc(product.getId())
+//                .stream()
+//                .collect(Collectors.toMap(
+//                        image -> image.getDisplayOrder().intValue(),
+//                        image -> storageUrlService.getPublicUrl(image.getObjectKey()),
+//                        (a, b) -> a,
+//                        LinkedHashMap::new
+//                ));
+//        return productMapper.toProductResponse(product, imageUrls, productIngredientService.getProductIngredients(product));
+//    }
 
 
     public List<TagResponse> getTagList(TagListRequest request) {

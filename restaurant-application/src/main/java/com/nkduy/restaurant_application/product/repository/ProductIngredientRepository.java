@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 public interface ProductIngredientRepository extends JpaRepository<ProductIngredient, String> {
-    List<ProductIngredient> findAllByProductIdAndIngredientIdIn(String id, Set<String> strings);
-
-    List<ProductIngredient> findAllByProductId(String id);
+//    List<ProductIngredient> findAllByProductIdAndIngredientIdIn(String id, Set<String> strings);
+//
+//    List<ProductIngredient> findAllByProductId(String id);
 }
