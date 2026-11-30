@@ -15,10 +15,7 @@ import com.nkduy.restaurant_application.product.dto.request.newpackage.dtoreques
 import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductOptionItemRequest;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductOptionRequest;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductSizeRequest;
-import com.nkduy.restaurant_application.product.dto.response.CreateProductResponse;
-import com.nkduy.restaurant_application.product.dto.response.ProductResponse;
-import com.nkduy.restaurant_application.product.dto.response.ProductSummaryResponse;
-import com.nkduy.restaurant_application.product.dto.response.TagResponse;
+import com.nkduy.restaurant_application.product.dto.response.*;
 import com.nkduy.restaurant_application.product.entity.*;
 import com.nkduy.restaurant_application.product.repository.ProductImageRepository;
 import com.nkduy.restaurant_application.product.repository.ProductIngredientRepository;
@@ -392,5 +389,12 @@ public class ProductService {
                 .stream()
                 .map(productMapper::toTagResponse)
                 .toList();
+    }
+
+    public ProductDetailResponse getProductById(String id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        return productMapper.toProductDetailResponse(product);
     }
 }

@@ -3,10 +3,7 @@ package com.nkduy.restaurant_application.product.controller;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.product.dto.request.*;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.CreateProductRequest;
-import com.nkduy.restaurant_application.product.dto.response.CreateProductResponse;
-import com.nkduy.restaurant_application.product.dto.response.ProductResponse;
-import com.nkduy.restaurant_application.product.dto.response.ProductSummaryResponse;
-import com.nkduy.restaurant_application.product.dto.response.TagResponse;
+import com.nkduy.restaurant_application.product.dto.response.*;
 import com.nkduy.restaurant_application.product.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -55,10 +52,12 @@ public class ProductController {
     }
 
 
-//    @GetMapping("/{id}")
-//    public ApiResponse<ProductResponse> getProduct(@PathVariable String id){
-//        return ApiResponse.ok(productService.getProductById(id));
-//    }
+    @GetMapping("/{id}")
+    public ApiResponse<ProductDetailResponse> getProduct(@PathVariable String id){
+        return ApiResponse.ok(productService.getProductById(id));
+    }
+
+
 
 
     @GetMapping("/tag")
@@ -85,6 +84,8 @@ public class ProductController {
     public ApiResponse<TagResponse> updateTag(@PathVariable String id, @Valid @RequestBody UpdateTagRequest request){
         return ApiResponse.ok(productService.updateTag(id, request));
     }
+
+
 
 //    @PatchMapping("/{id}")
 //    public ApiResponse<ProductResponse> updateProduct(@PathVariable String id, @Valid @RequestBody UpdateProductRequest request){

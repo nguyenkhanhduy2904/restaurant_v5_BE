@@ -49,6 +49,19 @@ public class ProductMapper {
                 thumbnailImg
         );
     }
+    public ProductDetailResponse toProductDetailResponse(Product product){
+        return new ProductDetailResponse(
+                product.getId(),
+                product.getName(),
+                product.getUnitPrice(),
+                product.getOptions().stream().map(this::toProductOptionResponse).toList(),
+                product.getSizes().stream().map(this::toProductSizeResponse).toList(),
+                product.getTags().stream().map(this::toTagResponse).toList(),
+                product.getImages().stream().map(this::toProductImageResponse).toList()
+
+        );
+    }
+
 
     public CreateProductResponse toCreateProductResponse(Product product){
         return new CreateProductResponse(
@@ -62,6 +75,8 @@ public class ProductMapper {
 
         );
     }
+
+
 
     public ProductOptionResponse toProductOptionResponse(ProductOption option){
         return new ProductOptionResponse(
