@@ -6,6 +6,7 @@ import java.util.List;
 
 public record CartItemResponseDto(
         String lineId,
+        String thumbnailUrl,
         String productId,
         String productName,
         String sizeName,

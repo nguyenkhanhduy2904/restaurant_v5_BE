@@ -3,6 +3,7 @@ package com.nkduy.restaurant_application.order2.service;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchStatus;
 import com.nkduy.restaurant_application.branch.repository.BranchRepository;
+import com.nkduy.restaurant_application.image.service.StorageUrlService;
 import com.nkduy.restaurant_application.mapper.BranchMapper;
 import com.nkduy.restaurant_application.order2.dto.*;
 import com.nkduy.restaurant_application.order2.dto.request.OrderPreviewRequest;
@@ -25,6 +26,7 @@ public class Order2Service {
     private final BranchRepository branchRepository;
     private final BranchMapper branchMapper;
     private final ProductRepository productRepository;
+    private final StorageUrlService storageUrlService;
 
 
     @Transactional(readOnly = true)
@@ -178,7 +180,7 @@ public class Order2Service {
         BigDecimal finalUnitPrice = product.getUnitPrice().add(additionPrice);
         BigDecimal lineTotal = finalUnitPrice.multiply(BigDecimal.valueOf(item.quantity()));
 
-        return new CartItemResponseDto(item.lineId(), product.getId(), product.getName(), sizeName,
+        return new CartItemResponseDto(item.lineId(),storageUrlService.getPublicUrl(product.getImages().getFirst().getObjectKey()), product.getId(), product.getName(), sizeName,
                 optionItemNames, item.quantity(), item.note(),
                 finalUnitPrice, lineTotal, BigDecimal.ZERO, lineTotal,
                 true, List.of());
@@ -187,7 +189,7 @@ public class Order2Service {
 
     private CartItemResponseDto invalidLine(CartItemRequestDto item, Product product, String sizeName,
                                             List<PreviewErrorDto> lineErrors) {
-        return new CartItemResponseDto(item.lineId(), item.productId(),
+        return new CartItemResponseDto(item.lineId(),storageUrlService.getPublicUrl(product.getImages().getFirst().getObjectKey()) ,item.productId(),
                 product == null ? null : product.getName(), sizeName,
                 List.of(), item.quantity(), item.note(),
                 null, null, null, null,
