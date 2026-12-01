@@ -13,4 +13,5 @@ public enum PreviewErrorCode {
     INVALID_QUANTITY,
     SIZE_REQUIRED,
     OPTION_REQUIRED,
+    DELIVERY_FEE_UNAVAILABLE
 }

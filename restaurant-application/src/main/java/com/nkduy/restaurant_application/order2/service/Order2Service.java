@@ -3,6 +3,7 @@ package com.nkduy.restaurant_application.order2.service;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchStatus;
 import com.nkduy.restaurant_application.branch.repository.BranchRepository;
+import com.nkduy.restaurant_application.exception.OutOfRangeDeliveryException;
 import com.nkduy.restaurant_application.image.service.StorageUrlService;
 import com.nkduy.restaurant_application.mapper.BranchMapper;
 import com.nkduy.restaurant_application.order2.dto.*;
@@ -27,6 +28,7 @@ public class Order2Service {
     private final BranchMapper branchMapper;
     private final ProductRepository productRepository;
     private final StorageUrlService storageUrlService;
+    private final Delivery2Service delivery2Service;
 
 
     @Transactional(readOnly = true)
@@ -55,7 +57,22 @@ public class Order2Service {
                 .map(CartItemResponseDto::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal deliveryFee = null; //TODO: another delivery service will provide this
+        BigDecimal deliveryFee = null;
+
+        if (branch != null && !addressMissing) {
+            try {
+                double km = delivery2Service.distanceKm(
+                        branch.getLatitude().doubleValue(), branch.getLongitude().doubleValue(),
+                        request.latitude(), request.longitude());
+                deliveryFee = BigDecimal.valueOf(delivery2Service.fee(km));
+            } catch (OutOfRangeDeliveryException e) {
+                errors.add(new PreviewErrorDto(null, "Address is too far for delivery",
+                        PreviewErrorCode.OUT_OF_DELIVERY_RANGE));
+            } catch (RuntimeException e) {   // TrackAsia down, timeout, bad response
+                errors.add(new PreviewErrorDto(null, "Cannot calculate delivery fee right now",
+                        PreviewErrorCode.DELIVERY_FEE_UNAVAILABLE));
+            }
+        }
 
         List<PreviewVoucherDto> previewVoucher = new ArrayList<>();
 
@@ -85,10 +102,7 @@ public class Order2Service {
                 errors,
                 isReady
         );
-
     }
-
-
 
     private List<CartItemResponseDto> priceItems(List<CartItemRequestDto> items, List<PreviewErrorDto> errors){
         if(items == null || items.isEmpty()){
@@ -107,7 +121,7 @@ public class Order2Service {
             CartItemResponseDto line = priceLine(item, products.get(item.productId()), lineErrors);
             errors.addAll(lineErrors);      // keep the top-level list too, so readiness still works
             response.add(line);             // valid or not
-        }
+    }
         return response;
     }
 
@@ -180,7 +194,7 @@ public class Order2Service {
         BigDecimal finalUnitPrice = product.getUnitPrice().add(additionPrice);
         BigDecimal lineTotal = finalUnitPrice.multiply(BigDecimal.valueOf(item.quantity()));
 
-        return new CartItemResponseDto(item.lineId(),storageUrlService.getPublicUrl(product.getImages().getFirst().getObjectKey()), product.getId(), product.getName(), sizeName,
+        return new CartItemResponseDto(item.lineId(),imageUrl(product), product.getId(), product.getName(), sizeName,
                 optionItemNames, item.quantity(), item.note(),
                 finalUnitPrice, lineTotal, BigDecimal.ZERO, lineTotal,
                 true, List.of());
@@ -189,10 +203,15 @@ public class Order2Service {
 
     private CartItemResponseDto invalidLine(CartItemRequestDto item, Product product, String sizeName,
                                             List<PreviewErrorDto> lineErrors) {
-        return new CartItemResponseDto(item.lineId(),storageUrlService.getPublicUrl(product.getImages().getFirst().getObjectKey()) ,item.productId(),
+        return new CartItemResponseDto(item.lineId(),imageUrl(product) ,item.productId(),
                 product == null ? null : product.getName(), sizeName,
                 List.of(), item.quantity(), item.note(),
                 null, null, null, null,
                 false, List.copyOf(lineErrors));
+    }
+
+    private String imageUrl(Product product) {
+        if (product == null || product.getImages().isEmpty()) return null;
+        return storageUrlService.getPublicUrl(product.getImages().getFirst().getObjectKey());
     }
 }

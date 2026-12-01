@@ -22,3 +22,6 @@ cloudflare:
     secret-key: ${R2_SECRET_KEY}
     bucket: ${R2_BUCKET}
     public-url: ${R2_PUBLIC_URL}
+
+trackasia:
+  api-key: ${TRACKASIA_API_KEY}
