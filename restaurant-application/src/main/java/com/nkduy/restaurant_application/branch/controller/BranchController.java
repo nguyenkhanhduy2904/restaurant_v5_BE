@@ -31,7 +31,7 @@ public class BranchController {
 
     }
 
-    @GetMapping()
+    @GetMapping("/branches")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Page<BranchInfoResponse>> getBranchList(
             @RequestParam(required = false) BranchStatus status,

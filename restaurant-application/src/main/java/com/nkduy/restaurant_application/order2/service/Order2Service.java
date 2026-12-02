@@ -81,16 +81,12 @@ public class Order2Service {
                 .map(PreviewVoucherDto::totalDiscountAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-
-
         BigDecimal fee = deliveryFee == null ? BigDecimal.ZERO : deliveryFee;
         BigDecimal totalPrice = subTotal.add(fee).subtract(totalDiscount).max(BigDecimal.ZERO);
 
 
         boolean isReady = errors.isEmpty() && !itemLines.isEmpty()
                 && !addressMissing && branch != null && deliveryFee != null;
-
-
 
         return new OrderPreviewResponse(
                 branch == null ? null : branchMapper.toBranchInfoResponse(branch),
