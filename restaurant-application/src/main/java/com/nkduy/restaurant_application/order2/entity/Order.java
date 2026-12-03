@@ -1,4 +1,4 @@
-package com.nkduy.restaurant_application.order.entity;
+package com.nkduy.restaurant_application.order2.entity;
 
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.user.entity.User;
@@ -8,13 +8,14 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
+
 @Builder
 @Getter
 @Setter
@@ -39,7 +40,8 @@ public class Order {
 
     @Builder.Default
     @Column(name = "status", nullable = false, length = 50)
-    private String status = "PENDING";
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status = OrderStatus.PENDING;
 
     @Size(max = 255)
     @Column(name = "address")
@@ -103,6 +105,25 @@ public class Order {
     @NotNull
     @Column(name = "final_price", nullable = false, precision = 12)
     private BigDecimal finalPrice;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItem> orderItems;
+
+    @OneToOne(
+            mappedBy = "order",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private Payment payment;
+
+
+
+
+
+
+
+
+
 
 
 }

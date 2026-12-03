@@ -1,6 +1,6 @@
 package com.nkduy.restaurant_application.order.repository;
 
-import com.nkduy.restaurant_application.order.entity.OrderItem;
+import com.nkduy.restaurant_application.order2.entity.OrderItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Collection;

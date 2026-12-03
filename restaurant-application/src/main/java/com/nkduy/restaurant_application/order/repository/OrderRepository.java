@@ -1,6 +1,6 @@
 package com.nkduy.restaurant_application.order.repository;
 
-import com.nkduy.restaurant_application.order.entity.Order;
+import com.nkduy.restaurant_application.order2.entity.Order;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

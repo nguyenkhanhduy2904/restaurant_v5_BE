@@ -1,4 +1,4 @@
-package com.nkduy.restaurant_application.order.entity;
+package com.nkduy.restaurant_application.order2.entity;
 
 import com.nkduy.restaurant_application.product.entity.Product;
 import jakarta.persistence.*;
@@ -9,6 +9,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
 @Builder
 @Getter
 @Setter
@@ -56,6 +59,24 @@ public class OrderItem {
     @Size(max = 255)
     @Column(name = "note")
     private String note;
+
+    @Size(max = 50)
+    @Column(name = "size")
+    private String sizeName;
+
+    // null when the product has no size
+
+    @ElementCollection
+    @CollectionTable(
+            name = "order_item_option",
+            joinColumns = @JoinColumn(name = "order_item_id")
+    )
+    @Column(name = "option_name")
+    @Builder.Default
+    private List<String> optionNames = new ArrayList<>();
+    @NotNull
+    @Column(name = "size_addition_price", nullable = false, precision = 12)
+    private BigDecimal sizeAdditionPrice;
 
 
 }

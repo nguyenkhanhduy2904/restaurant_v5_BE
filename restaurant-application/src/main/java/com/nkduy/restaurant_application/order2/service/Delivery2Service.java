@@ -37,6 +37,7 @@ public class Delivery2Service {
     }
 
     public long fee(double km) {
+        if(km<=-1) throw new RuntimeException("Distance is not set, please set distance before calculate delivery fee");
         if (km < 1)  return 0;
         if (km < 5)  return 10_000;
         if (km < 10) return 10_000 + (long) Math.ceil(km - 5) * 3_000;

@@ -7,6 +7,8 @@ import java.util.List;
 public record OrderPreviewRequest(
         String branchId,
         String address,
+        String phone,
+        String contactName,
         Double longitude,
         Double latitude,
         List<String> userVoucherId,

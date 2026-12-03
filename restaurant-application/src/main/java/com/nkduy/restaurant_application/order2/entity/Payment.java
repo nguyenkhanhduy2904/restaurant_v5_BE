@@ -1,10 +1,11 @@
-package com.nkduy.restaurant_application.order.entity;
+package com.nkduy.restaurant_application.order2.entity;
 
+import com.nkduy.restaurant_application.order2.dto.PaymentMethod;
+import com.nkduy.restaurant_application.order2.dto.PaymentStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -28,16 +29,17 @@ public class Payment {
 
     @NotNull
     @Column(name = "payment_method", nullable = false, length = 50)
-    private String paymentMethod;
+    @Enumerated(EnumType.STRING)
+    private PaymentMethod paymentMethod;
 
 
     @NotNull
     @Column(name = "payment_status", nullable = false, length = 50)
-    private String paymentStatus;
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "order_id", nullable = false)
+    @OneToOne
+    @JoinColumn(name = "order_id", nullable = false, unique = true)
     private Order order;
 
 
