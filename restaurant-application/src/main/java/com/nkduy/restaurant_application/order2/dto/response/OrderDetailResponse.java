@@ -12,6 +12,7 @@ public record OrderDetailResponse(
         String orderId,
         String userId,
         String branchId,
+
         BigDecimal priceBeforeDiscount,
         Integer totalItemCount,
         OrderStatus status,

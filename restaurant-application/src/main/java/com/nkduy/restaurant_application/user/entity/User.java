@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.user.entity;
 
+import com.nkduy.restaurant_application.image.entity.UserAvatar;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -47,6 +48,14 @@ public class User {
 
     @Column(name = "gender", length = 50)
     private String gender;
+
+
+    @OneToOne(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private UserAvatar avatar;
 
 
 }
