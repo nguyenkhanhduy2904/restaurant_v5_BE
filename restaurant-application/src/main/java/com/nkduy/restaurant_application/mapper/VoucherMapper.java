@@ -3,7 +3,7 @@ package com.nkduy.restaurant_application.mapper;
 import com.nkduy.restaurant_application.voucher.dto.response.DeliveryVoucherResponse;
 import com.nkduy.restaurant_application.voucher.dto.response.OrderVoucherResponse;
 import com.nkduy.restaurant_application.voucher.entity.DeliveryVoucher;
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import org.springframework.stereotype.Component;
 
 @Component

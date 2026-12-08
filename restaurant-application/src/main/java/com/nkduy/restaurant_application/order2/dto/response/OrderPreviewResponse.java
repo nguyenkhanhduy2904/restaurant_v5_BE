@@ -13,6 +13,7 @@ public record OrderPreviewResponse(
         List<CartItemResponseDto> items,
         BigDecimal subtotal,
         BigDecimal deliveryFee,
+        BigDecimal deliveryDiscount,
         BigDecimal total,
         List<PreviewVoucherDto> previewVouchers,
         List<PreviewErrorDto> errors,

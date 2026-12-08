@@ -19,10 +19,18 @@ import com.nkduy.restaurant_application.order2.entity.OrderItem;
 import com.nkduy.restaurant_application.order2.entity.OrderStatus;
 import com.nkduy.restaurant_application.order2.entity.Payment;
 import com.nkduy.restaurant_application.order2.repository.Order2Repository;
+import com.nkduy.restaurant_application.pricing.model.LineInput;
+import com.nkduy.restaurant_application.pricing.model.LineResult;
+import com.nkduy.restaurant_application.pricing.model.OrderInput;
+import com.nkduy.restaurant_application.pricing.model.OrderResult;
+import com.nkduy.restaurant_application.pricing.service.Pricing2Service;
 import com.nkduy.restaurant_application.product.entity.*;
 import com.nkduy.restaurant_application.product.repository.ProductRepository;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
+import com.nkduy.restaurant_application.voucher2.repository.UserVoucherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -49,6 +57,9 @@ public class Order2Service {
     private final UserRepository userRepository;
     private final Order2Repository order2Repository;
     private final Order2Mapper order2Mapper;
+    private final UserVoucherRepository userVoucherRepository;
+
+    private final Pricing2Service pricingService;
 
 
     @Transactional(readOnly = true)
@@ -79,16 +90,19 @@ public class Order2Service {
 
         List<CartItemResponseDto> itemLines = priceItems(request.items(), errors);
 
-        BigDecimal subTotal = itemLines.stream()
-                .filter(CartItemResponseDto::valid)
-                .map(CartItemResponseDto::lineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+//        BigDecimal subTotal = itemLines.stream()
+//                .filter(CartItemResponseDto::valid)
+//                .map(CartItemResponseDto::lineTotal)
+//                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+
 
         BigDecimal deliveryFee = null;
+        Double km = null;
 
         if (branch != null && !addressMissing) {
             try {
-                double km = delivery2Service.distanceKm(
+                km = delivery2Service.distanceKm(
                         branch.getLatitude().doubleValue(), branch.getLongitude().doubleValue(),
                         request.latitude(), request.longitude());
                 deliveryFee = BigDecimal.valueOf(delivery2Service.fee(km));
@@ -101,31 +115,122 @@ public class Order2Service {
             }
         }
 
+        UserOrderVoucher userOrderVoucher = null;
+        UserOrderVoucher userDeliveryVoucher = null;
+        OrderVoucher orderVoucher = null;
+        OrderVoucher deliveryVoucher = null;
+
+        if(request.userOrderVoucherId() != null && !request.userOrderVoucherId().isBlank()){
+            userOrderVoucher = userVoucherRepository.findById(request.userOrderVoucherId()).orElse(null);
+        }
+        if(request.userDeliveryVoucherId() != null && !request.userDeliveryVoucherId().isBlank()){
+            userDeliveryVoucher = userVoucherRepository.findById(request.userDeliveryVoucherId()).orElse(null);
+        }
+
+        if(userOrderVoucher !=null && userOrderVoucher.getStatus().equals("UNUSED")){
+            orderVoucher = userOrderVoucher.getVoucher();
+        }
+        if(userDeliveryVoucher !=null && userDeliveryVoucher.getStatus().equals("UNUSED")){
+            deliveryVoucher = userDeliveryVoucher.getVoucher();
+        }
+
+
+
+
         List<PreviewVoucherDto> previewVoucher = new ArrayList<>();//TODO: a way to add voucher to the preview order
 
-        BigDecimal totalDiscount = previewVoucher.stream()
-                .filter(v -> v.status() == VoucherApplyStatus.APPLIED)
-                .map(PreviewVoucherDto::totalDiscountAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<LineInput> lineInputs = new ArrayList<>();
+        for (CartItemResponseDto item : itemLines) {
+            if(item.valid()){
+                LineInput lineInput = new LineInput(
+                        item.lineId(),
+                        item.productId(),
+                        List.of(),//TODO: make a method to get tags from product id
+                        item.quantity(),
+                        item.unitPrice(),
+                        item.lineTotal()
+                );
+                lineInputs.add(lineInput);
+            }
+        }
+
+        OrderInput orderInput = new OrderInput(
+                lineInputs,
+                deliveryFee == null ? BigDecimal.ZERO : deliveryFee,
+                km,
+                orderVoucher,
+                deliveryVoucher
+        );
+
+        OrderResult result = pricingService.calculate(orderInput);
+
+
+
+
+//        BigDecimal totalDiscount = previewVoucher.stream()
+//                .filter(v -> v.status() == VoucherApplyStatus.APPLIED)
+//                .map(PreviewVoucherDto::totalDiscountAmount)
+//                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal fee = deliveryFee == null ? BigDecimal.ZERO : deliveryFee;
-        BigDecimal totalPrice = subTotal.add(fee).subtract(totalDiscount).max(BigDecimal.ZERO);
+//        BigDecimal totalPrice = subTotal.add(fee).subtract(totalDiscount).max(BigDecimal.ZERO);
 
 
         boolean isReady = errors.isEmpty() && !itemLines.isEmpty()
                 && !addressMissing && branch != null && deliveryFee != null;
 
+        List<CartItemResponseDto> pricedItems =
+                applyPricingToItems(itemLines, result.lines());
+
         return new OrderPreviewResponse(
                 branch == null ? null : branchMapper.toBranchInfoResponse(branch),
-                itemLines,
-                subTotal,
+                pricedItems,
+                result.subTotal(),
                 deliveryFee,
-                totalPrice,
+                result.deliveryDiscount(),
+                result.total(),
                 previewVoucher,
                 errors,
                 isReady
         );
     }
+
+    private List<CartItemResponseDto> applyPricingToItems(List<CartItemResponseDto> items, List<LineResult> results){
+
+        Map<String, LineResult> itemMap = results.stream().collect(Collectors.toMap(LineResult::lineId, lineResult -> lineResult));
+
+        return items.stream().map(
+                item -> {
+                    if(!item.valid()){
+                        return item;
+                    }
+                    LineResult result = itemMap.get(item.lineId());
+                    if(result == null){
+                        throw new IllegalStateException("Line result not found for item " + item.lineId());
+                    }
+
+                    return new CartItemResponseDto(
+                            item.lineId(),
+                            item.thumbnailUrl(),
+                            item.productId(),
+                            item.productName(),
+                            item.sizeName(),
+                            item.optionItemNames(),
+                            item.quantity(),
+                            item.note(),
+                            item.unitPrice(),
+                            item.lineTotal(),
+                            result.discountedAmount(),
+                            result.finalAmount(),
+                            item.valid(),
+                            item.errors()
+                    );
+
+                }
+        ).toList();
+    }
+
+
 
     private List<CartItemResponseDto> priceItems(List<CartItemRequestDto> items, List<PreviewErrorDto> errors){
         if(items == null || items.isEmpty()){
@@ -214,7 +319,7 @@ public class Order2Service {
             return invalidLine(item, product, sizeName, lineErrors);
         }
 
-        BigDecimal finalUnitPrice = product.getUnitPrice().add(additionPrice);//TODO: fix this so it wont confuse with actual unit price
+        BigDecimal finalUnitPrice = product.getUnitPrice();//TODO: fix this so it wont confuse with actual unit price (done)
         BigDecimal lineTotal = finalUnitPrice.multiply(BigDecimal.valueOf(item.quantity()));
 
         return new CartItemResponseDto(item.lineId(),imageUrl(product), product.getId(), product.getName(), sizeName,

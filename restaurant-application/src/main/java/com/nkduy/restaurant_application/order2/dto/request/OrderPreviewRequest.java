@@ -11,7 +11,9 @@ public record OrderPreviewRequest(
         String contactName,
         Double longitude,
         Double latitude,
-        List<String> userVoucherId,
+//        List<String> userVoucherId,
+        String userOrderVoucherId,
+        String userDeliveryVoucherId,
         List<CartItemRequestDto> items
 ) {
 }

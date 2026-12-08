@@ -3,7 +3,7 @@ package com.nkduy.restaurant_application.order2.entity;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.voucher.entity.UserDeliveryVoucher;
-import com.nkduy.restaurant_application.voucher.entity.UserOrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

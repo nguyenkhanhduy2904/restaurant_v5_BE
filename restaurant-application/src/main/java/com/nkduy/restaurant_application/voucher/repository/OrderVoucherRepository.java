@@ -1,6 +1,6 @@
 package com.nkduy.restaurant_application.voucher.repository;
 
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

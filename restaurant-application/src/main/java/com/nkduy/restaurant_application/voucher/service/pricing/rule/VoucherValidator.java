@@ -1,6 +1,6 @@
 package com.nkduy.restaurant_application.voucher.service.pricing.rule;
 
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.Cart;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.UserContext;
 import lombok.RequiredArgsConstructor;

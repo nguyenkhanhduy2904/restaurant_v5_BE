@@ -3,11 +3,10 @@ package com.nkduy.restaurant_application.order.dto.model;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.order.dto.response.PreviewOrderResponse;
 import com.nkduy.restaurant_application.user.entity.User;
-import com.nkduy.restaurant_application.voucher.entity.UserOrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.PriceBreakDown;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 
 public record OrderValidationResult(

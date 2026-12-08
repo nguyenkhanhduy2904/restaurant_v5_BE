@@ -1,6 +1,6 @@
 package com.nkduy.restaurant_application;
 
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import com.nkduy.restaurant_application.voucher.service.pricing.PricingService;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.*;
 import com.nkduy.restaurant_application.voucher.service.pricing.rule.VoucherValidator;

@@ -1,14 +1,12 @@
 package com.nkduy.restaurant_application.voucher.service.pricing;
 
 
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import com.nkduy.restaurant_application.voucher.service.pricing.helper.DiscountAllocator;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.*;
 import com.nkduy.restaurant_application.voucher.service.pricing.rule.VoucherValidator;
 import com.nkduy.restaurant_application.voucher.service.pricing.strategy.DiscountStrategy;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -16,7 +14,6 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
 
 @Service
 

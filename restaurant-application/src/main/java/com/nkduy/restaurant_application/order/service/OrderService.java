@@ -30,13 +30,13 @@
 //import com.nkduy.restaurant_application.product.repository.ProductRepository;
 //import com.nkduy.restaurant_application.user.entity.User;
 //import com.nkduy.restaurant_application.user.repository.UserRepository;
-//import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+//import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 //import com.nkduy.restaurant_application.voucher.entity.UserDeliveryVoucher;
-//import com.nkduy.restaurant_application.voucher.entity.UserOrderVoucher;
+//import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 //import com.nkduy.restaurant_application.voucher.service.DeliveryVoucherService;
 //import com.nkduy.restaurant_application.voucher.service.OrderVoucherService;
 //import com.nkduy.restaurant_application.voucher.service.UserOrderVoucherService;
-//import com.nkduy.restaurant_application.voucher.service.pricing.PricingService;
+//import com.nkduy.restaurant_application.voucher.service.pricing.Pricing2Service;
 //import com.nkduy.restaurant_application.voucher.service.pricing.model.Cart;
 //import com.nkduy.restaurant_application.voucher.service.pricing.model.CartLine;
 //import com.nkduy.restaurant_application.voucher.service.pricing.model.PriceBreakDown;
@@ -72,7 +72,7 @@
 //
 //
 //    private final DeliveryService deliveryService;
-//    private final PricingService pricingService;
+//    private final Pricing2Service pricingService;
 //    private final UserOrderVoucherService userOrderVoucherService;
 //
 //    public PreviewOrderResponse previewOrder(PreviewOrderRequest request, String userId) {

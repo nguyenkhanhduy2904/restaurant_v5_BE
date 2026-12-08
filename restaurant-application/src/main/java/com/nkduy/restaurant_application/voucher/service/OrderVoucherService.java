@@ -7,10 +7,8 @@ import com.nkduy.restaurant_application.voucher.dto.request.CreateOrderVoucherRe
 import com.nkduy.restaurant_application.voucher.dto.request.CreateUserOrderVoucherRequest;
 import com.nkduy.restaurant_application.voucher.dto.response.CreateOrderVoucherResponse;
 import com.nkduy.restaurant_application.voucher.dto.response.CreateUserOrderVoucherResponse;
-import com.nkduy.restaurant_application.voucher.entity.DeliveryVoucher;
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
-import com.nkduy.restaurant_application.voucher.entity.UserDeliveryVoucher;
-import com.nkduy.restaurant_application.voucher.entity.UserOrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 import com.nkduy.restaurant_application.voucher.repository.OrderVoucherRepository;
 import com.nkduy.restaurant_application.voucher.repository.UserOrderVoucherRepository;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.VoucherType;
@@ -20,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 
 @Service

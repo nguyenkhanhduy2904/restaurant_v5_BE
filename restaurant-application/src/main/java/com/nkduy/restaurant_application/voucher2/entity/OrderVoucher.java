@@ -1,4 +1,4 @@
-package com.nkduy.restaurant_application.voucher.entity;
+package com.nkduy.restaurant_application.voucher2.entity;
 
 import com.nkduy.restaurant_application.voucher.model.VoucherRules;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.VoucherType;
@@ -6,7 +6,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -36,12 +35,9 @@ public class OrderVoucher {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "discount_type", nullable = false, length = 50)
+    @Column(name = "voucher_type", nullable = false, length = 50)
     private VoucherType discountType;
 
-//    @NotNull
-//    @Column(name = "discount_value", nullable = false, precision = 12, scale = 2)
-//    private BigDecimal discountValue;
 
     @Size(max = 255)
     @Column(name = "code")
@@ -66,9 +62,6 @@ public class OrderVoucher {
     @Column(name = "current_claim", columnDefinition = "int UNSIGNED not null")
     private Long currentClaim = 0L;
 
-//    @Column(name = "min_order_price", precision = 12)
-//    private BigDecimal minOrderPrice;
-
     @Column(name = "max_discount", precision = 12)
     private BigDecimal maxDiscount;
 
@@ -83,6 +76,16 @@ public class OrderVoucher {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "params")
     private Map<String, Object> param;
+
+    @Lob
+    @Column(name = "description")
+    private String description;
+
+
+    @NotNull
+    @Column(name = "target", nullable = false, length = 50)
+    @Enumerated(EnumType.STRING)
+    private VoucherTarget target;
 
 
 }

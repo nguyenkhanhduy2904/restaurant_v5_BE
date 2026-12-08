@@ -3,7 +3,7 @@ package com.nkduy.restaurant_application.voucher.service;
 import com.nkduy.restaurant_application.mapper.VoucherMapper;
 import com.nkduy.restaurant_application.voucher.dto.request.CreateOrderVoucherRequest;
 import com.nkduy.restaurant_application.voucher.dto.response.CreateOrderVoucherResponse;
-import com.nkduy.restaurant_application.voucher.entity.OrderVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import com.nkduy.restaurant_application.voucher.repository.OrderVoucherRepository;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.VoucherType;
 import lombok.RequiredArgsConstructor;

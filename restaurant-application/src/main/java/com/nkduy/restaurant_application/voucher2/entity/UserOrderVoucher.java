@@ -1,4 +1,4 @@
-package com.nkduy.restaurant_application.voucher.entity;
+package com.nkduy.restaurant_application.voucher2.entity;
 
 import com.nkduy.restaurant_application.user.entity.User;
 import jakarta.persistence.*;

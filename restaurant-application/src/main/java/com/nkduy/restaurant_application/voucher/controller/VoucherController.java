@@ -43,8 +43,8 @@ public class VoucherController {
 
 //    @PostMapping("/delivery/create")
 //    @ResponseStatus(HttpStatus.CREATED)
-//    public ApiResponse<CreateDeliveryVoucherResponse> createDeliveryVoucher(@Valid @RequestBody CreateDeliveryVoucherRequest request){
-//        return ApiResponse.ok(deliveryVoucherService.createDeliveryVoucher(request));
+//    public ApiResponse<CreateDeliveryVoucherResponse> createVoucher(@Valid @RequestBody CreateDeliveryVoucherRequest request){
+//        return ApiResponse.ok(deliveryVoucherService.createVoucher(request));
 //    }
 //
 //    @PostMapping("/delivery/claim")
