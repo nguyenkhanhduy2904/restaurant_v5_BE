@@ -1,13 +1,11 @@
 spring:
-
   application:
     name: restaurant-application
 
-  main:
-    lazy-initialization: true
+  config:
+    import: optional:file:.env[.properties]
 
   jpa:
-    open-in-view: false
     hibernate:
       ddl-auto: none
     properties:
@@ -24,17 +22,10 @@ spring:
       minimum-idle: 1
       maximum-pool-size: 5
 
-  config:
-    import: optional:file:.env[.properties]
-
-
-
-
-
 jwt:
   secret: ${JWT_SECRET}
-  expiration-ms: 86400000 #1 day
-  refresh-expiration-ms: 2592000000 #30 day
+  expiration-ms: 86400000 # 1 day
+  refresh-expiration-ms: 2592000000 # 30 days
 
 cloudflare:
   r2:

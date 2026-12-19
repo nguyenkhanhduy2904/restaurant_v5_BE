@@ -131,6 +131,7 @@ public class ProductService {
     }
 
 
+
     public ProductIngredient buildProductIngredient(ProductSize productSize, ProductIngredientRequest request){
         Ingredient ingredient = ingredientRepository.findById(request.ingredientId()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
 
