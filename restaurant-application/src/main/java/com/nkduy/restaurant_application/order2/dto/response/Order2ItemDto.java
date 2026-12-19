@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.order2.dto.response;
 
+import com.nkduy.restaurant_application.ingredient.entity.StockStatus;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -15,6 +17,9 @@ public record Order2ItemDto(
         String size,
         BigDecimal additionPrice,
         List<String> optionItemNames,
-        String thumbnailUrl
+        String thumbnailUrl,
+        ItemStock itemStock
+
+
 ) {
 }

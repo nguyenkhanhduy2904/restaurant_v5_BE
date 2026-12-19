@@ -48,14 +48,14 @@
 //    @ResponseStatus(HttpStatus.OK)
 //    public ApiResponse<Page<OrderDto>> getOrderHistory(
 //            @AuthenticationPrincipal String userId,
-//            @RequestParam(required = false) String status,
+//            @RequestParam(required = false) String voucherStatus,
 //            @PageableDefault(
 //            size = 20,
 //            sort = "createdAt",
 //            direction = Sort.Direction.DESC)
 //            Pageable pageable){
 //
-//        return ApiResponse.ok(orderService.getOrderHistory(userId,status, pageable));
+//        return ApiResponse.ok(orderService.getOrderHistory(userId,voucherStatus, pageable));
 //    }
 //
 //    @PostMapping("/{id}/cancel")
@@ -67,19 +67,19 @@
 //    @GetMapping("/list")
 //    @ResponseStatus(HttpStatus.OK)
 //    public ApiResponse<Page<OrderDto>> getOrders(
-//            @RequestParam(required = false) String status,
+//            @RequestParam(required = false) String voucherStatus,
 //            @PageableDefault(
 //            size = 20,
 //            sort = "createdAt",
 //            direction = Sort.Direction.DESC)
 //            Pageable pageable
 //    ){
-//        return ApiResponse.ok(orderService.getOrders(status, pageable));
+//        return ApiResponse.ok(orderService.getOrders(voucherStatus, pageable));
 //    }
 //
-//    @PatchMapping("/{id}/status")
+//    @PatchMapping("/{id}/voucherStatus")
 //    @ResponseStatus(HttpStatus.OK)
-//    public ApiResponse<UpdateOrderStatusResponse> updateOrderStatus(@Valid @RequestBody UpdateOrderStatusRequest status, @PathVariable String id){
-//        return ApiResponse.ok(orderService.updateOrderStatus(status, id));
+//    public ApiResponse<UpdateOrderStatusResponse> updateOrderStatus(@Valid @RequestBody UpdateOrderStatusRequest voucherStatus, @PathVariable String id){
+//        return ApiResponse.ok(orderService.updateOrderStatus(voucherStatus, id));
 //    }
 //}

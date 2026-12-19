@@ -1,11 +1,20 @@
 package com.nkduy.restaurant_application.mapper;
 
-import com.nkduy.restaurant_application.user.dto.response.UserInfoResponse;
-import com.nkduy.restaurant_application.user.entity.User;
-import org.springframework.stereotype.Component;
 
+import com.nkduy.restaurant_application.image.service.StorageUrlService;
+import com.nkduy.restaurant_application.user.dto.StaffInfo;
+import com.nkduy.restaurant_application.user.dto.response.AddressResponse;
+import com.nkduy.restaurant_application.user.dto.response.UserInfoResponse;
+import com.nkduy.restaurant_application.user.entity.StaffBranch;
+import com.nkduy.restaurant_application.user.entity.User;
+import com.nkduy.restaurant_application.user.entity.UserAddress;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+@RequiredArgsConstructor
 @Component
 public class UserMapper {
+    private final BranchMapper branchMapper;
+    private final StorageUrlService storageUrlService;
     public UserInfoResponse toUserInfoResponse(User user, String avatarUrl) {
         return new UserInfoResponse(
                 user.getId()
@@ -14,7 +23,35 @@ public class UserMapper {
                 , user.getStatus()
                 , user.getPhone()
                 , user.getGender()
-        , avatarUrl);
 
+        , avatarUrl,
+                user.getAddresses().stream().map(this::toAddressResponse).toList());
+
+    }
+
+    public AddressResponse toAddressResponse(UserAddress userAddress){
+        return new AddressResponse(
+                userAddress.getId(),
+                userAddress.getName(),
+                userAddress.getAddress(),
+                userAddress.getIsMain(),
+                userAddress.getLongitude(),
+                userAddress.getLatitude()
+
+        );
+    }
+
+    public StaffInfo toStaffInfoResponse(StaffBranch staffBranch){
+        User user = staffBranch.getStaff();
+        String avatarUrl = null;
+
+        if(user.getAvatar() != null){
+            avatarUrl = storageUrlService.getPublicUrl(user.getAvatar().getUrl());
+        }
+        
+        return new StaffInfo(
+                toUserInfoResponse(user, avatarUrl),
+                branchMapper.toBranchInfoResponse(staffBranch.getBranch())
+        );
     }
 }

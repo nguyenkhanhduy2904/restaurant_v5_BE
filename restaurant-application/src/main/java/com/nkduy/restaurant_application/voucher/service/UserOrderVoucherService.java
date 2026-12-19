@@ -48,7 +48,7 @@ public class UserOrderVoucherService {
         }
 
         if (userOrderVoucherRepository.existsByUserIdAndVoucherId(user.getId(), voucher.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already have this voucher");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already have this userVoucher");
         }
 
         voucher.setCurrentClaim(voucher.getCurrentClaim() != null ? voucher.getCurrentClaim() + 1 : 1L);

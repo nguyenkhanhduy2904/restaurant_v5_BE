@@ -31,16 +31,16 @@
 //import com.nkduy.restaurant_application.user.entity.User;
 //import com.nkduy.restaurant_application.user.repository.UserRepository;
 //import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
-//import com.nkduy.restaurant_application.voucher.entity.UserDeliveryVoucher;
+//import com.nkduy.restaurant_application.userVoucher.entity.UserDeliveryVoucher;
 //import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
-//import com.nkduy.restaurant_application.voucher.service.DeliveryVoucherService;
-//import com.nkduy.restaurant_application.voucher.service.OrderVoucherService;
-//import com.nkduy.restaurant_application.voucher.service.UserOrderVoucherService;
-//import com.nkduy.restaurant_application.voucher.service.pricing.Pricing2Service;
-//import com.nkduy.restaurant_application.voucher.service.pricing.model.Cart;
-//import com.nkduy.restaurant_application.voucher.service.pricing.model.CartLine;
-//import com.nkduy.restaurant_application.voucher.service.pricing.model.PriceBreakDown;
-//import com.nkduy.restaurant_application.voucher.service.pricing.model.UserContext;
+//import com.nkduy.restaurant_application.userVoucher.service.DeliveryVoucherService;
+//import com.nkduy.restaurant_application.userVoucher.service.OrderVoucherService;
+//import com.nkduy.restaurant_application.userVoucher.service.UserOrderVoucherService;
+//import com.nkduy.restaurant_application.userVoucher.service.pricing.Pricing2Service;
+//import com.nkduy.restaurant_application.userVoucher.service.pricing.model.Cart;
+//import com.nkduy.restaurant_application.userVoucher.service.pricing.model.CartLine;
+//import com.nkduy.restaurant_application.userVoucher.service.pricing.model.PriceBreakDown;
+//import com.nkduy.restaurant_application.userVoucher.service.pricing.model.UserContext;
 //import lombok.RequiredArgsConstructor;
 //import org.springframework.data.domain.Page;
 //import org.springframework.data.domain.PageImpl;
@@ -173,9 +173,9 @@
 //            priceBreakDown = PriceBreakDown.rejected(cart, voucherError);            // full price + a reason
 //        }
 //        else {
-//            OrderVoucher orderVoucher = userOrderVoucher != null ? userOrderVoucher.getVoucher() : null; //if userOrderVoucher not null, orderVoucher = userOrderVoucher.getVoucher, else null
+//            OrderVoucher userVoucher = userOrderVoucher != null ? userOrderVoucher.getVoucher() : null; //if userOrderVoucher not null, userVoucher = userOrderVoucher.getVoucher, else null
 //
-//            priceBreakDown = pricingService.calculate(cart, orderVoucher, loadUserContext(userId));
+//            priceBreakDown = pricingService.calculate(cart, userVoucher, loadUserContext(userId));
 //
 //        }
 //        if(priceBreakDown.rejectReason() != null){
@@ -203,7 +203,7 @@
 ////        BigDecimal orderDiscount = BigDecimal.ZERO;
 ////        if (orderVoucherId != null && !orderVoucherId.isBlank()) {
 ////            if (!orderVoucherService.isVoucherUsable(orderVoucherId, userId, totalPrice)) {
-////                errors.add("Order voucher is not valid or does not meet minimum order price");
+////                errors.add("Order userVoucher is not valid or does not meet minimum order price");
 ////            } else {
 ////                orderDiscount = calculateOrderDiscount(orderVoucherId, totalPrice);
 ////            }
@@ -212,7 +212,7 @@
 ////        BigDecimal deliveryDiscount = BigDecimal.ZERO;
 ////        if (deliveryVoucherId != null && !deliveryVoucherId.isBlank()) {
 ////            if (!deliveryVoucherService.isVoucherUsable(deliveryVoucherId, userId, deliveryFee)) {
-////                errors.add("Delivery voucher is not valid or does not meet minimum delivery fee");
+////                errors.add("Delivery userVoucher is not valid or does not meet minimum delivery fee");
 ////            } else {
 ////                deliveryDiscount = calculateDeliveryDiscount(deliveryVoucherId, deliveryFee);
 ////            }
@@ -338,18 +338,18 @@
 ////    }
 //
 ////    private BigDecimal calculateOrderDiscount(String voucherId, BigDecimal totalPrice) {
-////        OrderVoucher orderVoucher = orderVoucherService.getOrderVoucherById(voucherId);
-////        if (orderVoucher == null) return BigDecimal.ZERO;
+////        OrderVoucher userVoucher = orderVoucherService.getOrderVoucherById(voucherId);
+////        if (userVoucher == null) return BigDecimal.ZERO;
 ////
 ////        BigDecimal discount = BigDecimal.ZERO;
-////        if ("PERCENTAGE".equalsIgnoreCase(orderVoucher.getDiscountType())) {
-////            discount = totalPrice.multiply(orderVoucher.getDiscountValue())
+////        if ("PERCENTAGE".equalsIgnoreCase(userVoucher.getDiscountType())) {
+////            discount = totalPrice.multiply(userVoucher.getDiscountValue())
 ////                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-////            if (orderVoucher.getMaxDiscount() != null && orderVoucher.getMaxDiscount().compareTo(BigDecimal.ZERO) > 0) {
-////                discount = discount.min(orderVoucher.getMaxDiscount());
+////            if (userVoucher.getMaxDiscount() != null && userVoucher.getMaxDiscount().compareTo(BigDecimal.ZERO) > 0) {
+////                discount = discount.min(userVoucher.getMaxDiscount());
 ////            }
-////        } else if ("FIXED".equalsIgnoreCase(orderVoucher.getDiscountType())) {
-////            discount = orderVoucher.getDiscountValue();
+////        } else if ("FIXED".equalsIgnoreCase(userVoucher.getDiscountType())) {
+////            discount = userVoucher.getDiscountValue();
 ////        }
 ////        return discount.min(totalPrice);
 ////    }
@@ -422,7 +422,7 @@
 //            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 //                    "Voucher cannot be used: " + validation.voucherError());
 //        }
-//        UserOrderVoucher userOrderVoucher = validation.userVoucher();    // null when no voucher was sent
+//        UserOrderVoucher userOrderVoucher = validation.userVoucher();    // null when no userVoucher was sent
 //        if (userOrderVoucher != null) {
 //            userOrderVoucherService.markUse(userOrderVoucher);
 //        }
@@ -505,14 +505,14 @@
 //
 //    }
 //
-//    public Page<OrderDto> getOrderHistory(String userId, String status, Pageable pageable) {
+//    public Page<OrderDto> getOrderHistory(String userId, String voucherStatus, Pageable pageable) {
 //        Page<Order> orders;
-//        //TODO: a way to check if status string is valid
-//        if(status == null || status.isBlank()){
+//        //TODO: a way to check if voucherStatus string is valid
+//        if(voucherStatus == null || voucherStatus.isBlank()){
 //            orders = orderRepository.findByUserId(userId, pageable);//get all the order
 //        }
 //        else{
-//            orders = orderRepository.findByUserIdAndStatus(userId, status, pageable);//get all the order with status
+//            orders = orderRepository.findByUserIdAndStatus(userId, voucherStatus, pageable);//get all the order with voucherStatus
 //        }
 //
 //
@@ -585,23 +585,23 @@
 //    public void handleOrderCancel(Order order) {
 //        Payment payment = paymentRepository.findByOrderId(order.getId()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found"));
 //        if(!PaymentStatusStateMachine.canTransition(payment.getPaymentStatus(), "CANCELLED")){
-//            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment status cannot be change in its current state");
+//            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment voucherStatus cannot be change in its current state");
 //        }
 //        if(!RefundStatusStateMachine.canTransition(payment.getRefundStatus(), "PENDING")){
-//            throw new ResponseStatusException(HttpStatus.CONFLICT, "Refund status cannot be change in its current state");
+//            throw new ResponseStatusException(HttpStatus.CONFLICT, "Refund voucherStatus cannot be change in its current state");
 //        }
 //        payment.setPaymentStatus("CANCELLED");
 //        payment.setRefundStatus("PENDING");
 //        paymentRepository.save(payment);
 //    }
 //
-//    public Page<OrderDto> getOrders(String status, Pageable pageable) {
+//    public Page<OrderDto> getOrders(String voucherStatus, Pageable pageable) {
 //        Page<Order> orders;
-//        if(status == null || status.isBlank()){
+//        if(voucherStatus == null || voucherStatus.isBlank()){
 //            orders = orderRepository.findAll(pageable);
 //        }
 //        else{
-//            orders = orderRepository.findByStatus(status, pageable);
+//            orders = orderRepository.findByStatus(voucherStatus, pageable);
 //        }
 //
 //        if (orders.isEmpty()) { //if the order list is empty, return empty page, dont need to load the order item
@@ -634,13 +634,13 @@
 //    }
 //
 //    @Transactional
-//    public UpdateOrderStatusResponse updateOrderStatus(UpdateOrderStatusRequest status, String id) {
+//    public UpdateOrderStatusResponse updateOrderStatus(UpdateOrderStatusRequest voucherStatus, String id) {
 //        Order order = orderRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 //
-//        if(!OrderStatusStateMachine.canTransition(order.getStatus(), status.status())){
-//            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order cannot be updated to this status");
+//        if(!OrderStatusStateMachine.canTransition(order.getStatus(), voucherStatus.voucherStatus())){
+//            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order cannot be updated to this voucherStatus");
 //        }
-//        order.setStatus(status.status());
+//        order.setStatus(voucherStatus.voucherStatus());
 //        orderRepository.save(order);
 //        return new UpdateOrderStatusResponse(order.getId(), order.getStatus());
 //    }

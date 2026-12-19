@@ -9,6 +9,7 @@ import com.nkduy.restaurant_application.image.service.UploadImageService;
 import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
 import com.nkduy.restaurant_application.ingredient.repository.IngredientRepository;
 import com.nkduy.restaurant_application.mapper.ProductMapper;
+import com.nkduy.restaurant_application.order2.entity.OrderStatus;
 import com.nkduy.restaurant_application.product.dto.request.*;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.CreateProductRequest;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductIngredientRequest;
@@ -31,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -227,7 +230,7 @@ public class ProductService {
 //
 //                images.add(productImage);
 //
-//                // Change upload status
+//                // Change upload voucherStatus
 //                uploadImageService.changeUploadStatus(upload, UploadStatus.ATTACHED);
 //
 //
@@ -335,8 +338,8 @@ public class ProductService {
 //        if (request.unitPrice() != null) {
 //            product.setUnitPrice(request.unitPrice());
 //        }
-//        if (request.status() != null) {
-//            product.setStatus(request.status());
+//        if (request.voucherStatus() != null) {
+//            product.setStatus(request.voucherStatus());
 //        }
 //        if(request.availableAtEveryBranch() != null || request.excludedBranchIds() != null){
 //            if (request.availableAtEveryBranch() == null) {
@@ -396,5 +399,57 @@ public class ProductService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
         return productMapper.toProductDetailResponse(product);
+    }
+
+    public Page<ProductSummaryResponse> getBestSeller(Pageable pageable, Instant from, Instant to) {
+        Page<Product> products;
+        if (from == null || to == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from and to must be provided");
+        }
+        products = productRepository.findBestSellingProducts(from, to, OrderStatus.COMPLETED, pageable);
+        return products.map(product -> {
+            String thumbnailUrl = productImageRepository
+                    .findFirstByProductIdOrderByDisplayOrderAsc(product.getId())
+                    .map(ProductImage::getObjectKey)
+                    .map(storageUrlService::getPublicUrl)
+                    .orElse(null);
+
+            return productMapper.toProductSummaryResponse(
+                    product,
+                    thumbnailUrl
+            );
+        });
+    }
+
+    public Page<ProductSummaryResponse> getNewArrival(
+            Pageable pageable,
+            Integer fromLastDays
+    ) {
+        if (fromLastDays == null || fromLastDays <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "fromLastDays must be greater than 0"
+            );
+        }
+
+        Instant from = Instant.now().minus(fromLastDays, ChronoUnit.DAYS);
+
+        Page<Product> products = productRepository.findNewArrivals(
+                from,
+                pageable
+        );
+
+        return products.map(product -> {
+            String thumbnailUrl = productImageRepository
+                    .findFirstByProductIdOrderByDisplayOrderAsc(product.getId())
+                    .map(ProductImage::getObjectKey)
+                    .map(storageUrlService::getPublicUrl)
+                    .orElse(null);
+
+            return productMapper.toProductSummaryResponse(
+                    product,
+                    thumbnailUrl
+            );
+        });
     }
 }

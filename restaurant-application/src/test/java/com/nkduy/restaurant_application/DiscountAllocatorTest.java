@@ -1,6 +1,6 @@
 package com.nkduy.restaurant_application;
 
-//package com.nkduy.restaurant_application.voucher.service.pricing.helper;
+//package com.nkduy.restaurant_application.userVoucher.service.pricing.helper;
 
 import com.nkduy.restaurant_application.voucher.service.pricing.helper.DiscountAllocator;
 import org.junit.jupiter.api.Test;

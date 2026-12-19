@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.pricing.strategy;
 
+import com.nkduy.restaurant_application.order2.dto.VoucherRejectReason;
 import com.nkduy.restaurant_application.pricing.model.LineInput;
 import com.nkduy.restaurant_application.pricing.model.LineResult;
 import com.nkduy.restaurant_application.pricing.model.OrderInput;
@@ -74,6 +75,10 @@ public class OrderPercentageDiscountStrategy implements VoucherStrategy {
 
             LineResult lineResult = new LineResult(
                     line.lineId(),
+                    line.productId(),
+                    line.tagIds(),
+                    line.quantity(),
+                    line.unitPrice(),
                     line.lineTotal(),
                     lineDiscount,
                     line.lineTotal().subtract(lineDiscount)
@@ -90,6 +95,10 @@ public class OrderPercentageDiscountStrategy implements VoucherStrategy {
             LineResult highest = lineResults.get(highestIndex);
             lineResults.set(highestIndex, new LineResult(
                             highest.lineId(),
+                            highest.productId(),
+                            highest.tagIds(),
+                            highest.quantity(),
+                            highest.unitPrice(),
                             highest.lineTotal(),
                             highest.discountedAmount().add(remainingDiscount),
                             highest.finalAmount().subtract(remainingDiscount)
@@ -109,12 +118,20 @@ public class OrderPercentageDiscountStrategy implements VoucherStrategy {
                 totalPriceBeforeDiscount,
                 totalDiscount,
                 current.deliveryFee(),
+                current.deliveryDistance(),
                 current.deliveryDiscount(),
-                finalTotal
+                finalTotal,
+                current.orderReject(),
+                current.deliveryReject()
         );
 
 
 
 
+    }
+
+    @Override
+    public VoucherRejectReason checkApplicable(OrderResult current, JsonNode raw) {
+        return null;// for this strategy, we don't need to check if the userVoucher is applicable'
     }
 }

@@ -110,7 +110,7 @@ public class BranchProductService {
                         .status(wantedStatus)
                         .build());
             } else if (row.getStatus() != wantedStatus) {
-                // row exists but the status is wrong: fix it
+                // row exists but the voucherStatus is wrong: fix it
                 row.setStatus(wantedStatus);
                 toSave.add(row);
             }
@@ -143,7 +143,7 @@ public class BranchProductService {
                         .status(wantedStatus)
                         .build());
             } else if (row.getStatus() != wantedStatus) {
-                // row exists but the status is wrong: fix it
+                // row exists but the voucherStatus is wrong: fix it
                 row.setStatus(wantedStatus);
                 toSave.add(row);
             }

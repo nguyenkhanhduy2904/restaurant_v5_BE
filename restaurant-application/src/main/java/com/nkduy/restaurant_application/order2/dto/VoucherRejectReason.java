@@ -4,5 +4,9 @@ public enum VoucherRejectReason {
     EXPIRED,
     ALREADY_USED,
     NOT_OWNED,
-    CONFLICT
+    CONFLICT,
+    INACTIVE,
+    NOT_STARTED,
+    WRONG_TARGET,
+
 }

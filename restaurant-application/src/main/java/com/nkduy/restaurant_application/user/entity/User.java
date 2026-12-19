@@ -11,6 +11,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 @Builder
 @Getter
 @Setter
@@ -56,6 +59,29 @@ public class User {
             orphanRemoval = true
     )
     private UserAvatar avatar;
+
+
+    @Builder.Default
+    @OneToMany(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<UserAddress> addresses = new ArrayList<>();
+
+    public void addAddress(UserAddress address) {
+        addresses.add(address);
+        address.setUser(this);
+    }
+
+    public void removeAddress(UserAddress address) {
+        addresses.remove(address);
+        address.setUser(null);
+    }
+
+
+
+
 
 
 }

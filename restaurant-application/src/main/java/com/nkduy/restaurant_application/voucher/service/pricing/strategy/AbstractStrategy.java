@@ -51,7 +51,7 @@ public abstract class AbstractStrategy<P> implements DiscountStrategy {
             paramsObject = strictMapper.convertValue(params, paramsType);
 
         } catch (JacksonException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid voucher parameters" + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid userVoucher parameters" + e.getMessage());
         }
         if (paramsObject == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher params are required");
@@ -63,7 +63,7 @@ public abstract class AbstractStrategy<P> implements DiscountStrategy {
             String msg = violations.stream()
                     .map(v -> v.getPropertyPath() + " " + v.getMessage())
                     .collect(Collectors.joining("; "));
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid voucher params: " + msg);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid userVoucher params: " + msg);
         }
         return paramsObject;
 

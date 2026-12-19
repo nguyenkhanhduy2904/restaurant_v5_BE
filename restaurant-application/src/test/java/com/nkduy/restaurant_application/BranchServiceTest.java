@@ -54,7 +54,7 @@
 //
 //    @BeforeEach
 //    void setUp() {
-//        savedBranch = Branch.builder().id("branch-1").name("Branch 1").status(BranchStatus.ACTIVE).build();
+//        savedBranch = Branch.builder().id("branch-1").name("Branch 1").voucherStatus(BranchStatus.ACTIVE).build();
 //        request = new CreateBranchRequest("Branch 1", "1 Main St",
 //                BigDecimal.valueOf(106.7), BigDecimal.valueOf(10.77));
 //

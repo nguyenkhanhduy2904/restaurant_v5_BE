@@ -17,7 +17,7 @@ public record OrderValidationResult(
         List<ValidatedOrderItem> items,
         int totalItemCount,
         BigDecimal deliveryDistance,
-        UserOrderVoucher userVoucher,    // null if no voucher was sent or it can't be used
+        UserOrderVoucher userVoucher,    // null if no userVoucher was sent or it can't be used
         PriceBreakDown price,            // null only when the result is invalid
         String voucherError              // null when OK, e.g. "MIN_SUBTOTAL_NOT_MET"
 ) {

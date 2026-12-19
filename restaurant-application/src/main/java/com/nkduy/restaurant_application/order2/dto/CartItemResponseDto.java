@@ -10,6 +10,7 @@ public record CartItemResponseDto(
         String productId,
         String productName,
         String sizeName,
+        String sizeId,
         List<String> optionItemNames,
         Integer quantity,
         String note,

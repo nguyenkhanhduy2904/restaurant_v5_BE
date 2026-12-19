@@ -81,9 +81,9 @@ public class DeliveryVoucherService {
         }
 
         Instant now = Instant.now();
-//        if (voucher.getStartAt() != null && now.isBefore(voucher.getStartAt())) {
+//        if (userVoucher.getStartAt() != null && now.isBefore(userVoucher.getStartAt())) {
 //            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not yet active");
-//        }still allow to claim voucher before start date( start date is more like when voucher is available)
+//        }still allow to claim userVoucher before start date( start date is more like when userVoucher is available)
 
         if (voucher.getEndAt() != null && now.isAfter(voucher.getEndAt())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher has expired");
@@ -94,7 +94,7 @@ public class DeliveryVoucherService {
         }
 
         if (userDeliveryVoucherRepository.existsByUserIdAndVoucherId(user.getId(), voucher.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already claimed this voucher");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already claimed this userVoucher");
         }
 
         voucher.setCurrentClaim(voucher.getCurrentClaim() != null ? voucher.getCurrentClaim() + 1 : 1L);
@@ -142,14 +142,14 @@ public class DeliveryVoucherService {
     @Transactional
     public UserDeliveryVoucher useDeliveryVoucher(String userDeliveryVoucherId, String userId) {
         UserDeliveryVoucher userVoucher = userDeliveryVoucherRepository.findById(userDeliveryVoucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery voucher not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery userVoucher not found"));
 
         if (!userVoucher.getUser().getId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this voucher");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this userVoucher");
         }
 
         if (!"USABLE".equalsIgnoreCase(userVoucher.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not in USABLE status");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not in USABLE voucherStatus");
         }
 
         userVoucher.setStatus("USED");
@@ -159,7 +159,7 @@ public class DeliveryVoucherService {
     @Transactional
     public void cancelDeliveryVoucher(String userDeliveryVoucherId) {
         UserDeliveryVoucher userVoucher = userDeliveryVoucherRepository.findById(userDeliveryVoucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery voucher not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery userVoucher not found"));
 
         userVoucher.setStatus("UNUSED");
         userDeliveryVoucherRepository.save(userVoucher);

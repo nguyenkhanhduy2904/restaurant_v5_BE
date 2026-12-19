@@ -3,6 +3,7 @@ package com.nkduy.restaurant_application.order2.dto.response;
 import com.nkduy.restaurant_application.order2.dto.PaymentMethod;
 import com.nkduy.restaurant_application.order2.dto.PaymentStatus;
 import com.nkduy.restaurant_application.order2.entity.OrderStatus;
+import com.nkduy.restaurant_application.voucher2.dto.response.VoucherResponse;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -25,8 +26,8 @@ public record OrderDetailResponse(
         BigDecimal deliveryFee,
         BigDecimal deliveryDiscount,
         BigDecimal orderDiscount,
-        List<String> userOrderVoucherId,
-        List<String> deliveryVoucherId,
+        VoucherResponse userOrderVoucher,
+        VoucherResponse deliveryVoucher,
         BigDecimal finalPrice,
         PaymentDto paymentDto,
         List<Order2ItemDto> items

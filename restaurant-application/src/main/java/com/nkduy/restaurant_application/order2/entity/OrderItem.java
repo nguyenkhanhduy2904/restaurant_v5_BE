@@ -78,5 +78,9 @@ public class OrderItem {
     @Column(name = "size_addition_price", nullable = false, precision = 12)
     private BigDecimal sizeAdditionPrice;
 
+    @Size(max = 36)
+    @Column(name = "size_id", length = 36)
+    private String sizeId;
+
 
 }

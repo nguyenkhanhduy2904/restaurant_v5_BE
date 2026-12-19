@@ -1,6 +1,8 @@
 package com.nkduy.restaurant_application.mapper;
 
 import com.nkduy.restaurant_application.ingredient.dto.model.IngredientDto;
+import com.nkduy.restaurant_application.ingredient.dto.response.BranchIngredientDto;
+import com.nkduy.restaurant_application.ingredient.entity.BranchIngredient;
 import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +15,13 @@ public class IngredientMapper {
                 ingredient.getDescription(),
                 ingredient.getUnit(),
                 ingredient.getStatus()
+        );
+    }
+    public BranchIngredientDto toBranchIngredientDto(BranchIngredient branchIngredient){
+        return new BranchIngredientDto(
+                toIngredientDto(branchIngredient.getIngredient()),
+                branchIngredient.getQuantity(),
+                branchIngredient.getStatus()
         );
     }
 }

@@ -33,7 +33,7 @@ public class FixedOffOrder extends AbstractStrategy<FixedOffOrder.Params>{
             pricePerLine.put(line.id(), line.total());
         }
 
-        // A 50k voucher on a 30k cart can only discount 30k
+        // A 50k userVoucher on a 30k cart can only discount 30k
         BigDecimal amount = p.amount().min(cart.cartTotal());
 
         return DiscountResult.line(DiscountAllocator.split(amount, pricePerLine));

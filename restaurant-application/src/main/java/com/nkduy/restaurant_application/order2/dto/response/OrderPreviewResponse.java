@@ -15,7 +15,8 @@ public record OrderPreviewResponse(
         BigDecimal deliveryFee,
         BigDecimal deliveryDiscount,
         BigDecimal total,
-        List<PreviewVoucherDto> previewVouchers,
+        PreviewVoucherDto orderVoucher,
+        PreviewVoucherDto deliveryVoucher,
         List<PreviewErrorDto> errors,
         Boolean readyToPlaceOrder
 ) {

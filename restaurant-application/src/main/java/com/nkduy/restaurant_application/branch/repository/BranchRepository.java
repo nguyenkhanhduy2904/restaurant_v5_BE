@@ -11,11 +11,11 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface BranchRepository extends JpaRepository<Branch, String> {
-//    List<String> findAllByStatus(BranchStatus status);
+//    List<String> findAllByStatus(BranchStatus voucherStatus);
     Page<Branch> findAllByStatus(BranchStatus status, Pageable pageable);
 
     // BranchRepository
     @Query("select b.id from Branch b where b.status = :status")
-    List<String> findIdsByStatus(@Param("status") BranchStatus status);
+    List<String> findIdsByStatus(@Param("voucherStatus") BranchStatus status);
 }
 

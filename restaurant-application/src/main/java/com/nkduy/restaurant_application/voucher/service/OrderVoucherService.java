@@ -87,7 +87,7 @@ public class OrderVoucherService {
         }
 
         if (userOrderVoucherRepository.existsByUserIdAndVoucherId(user.getId(), voucher.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already USABLE this voucher");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already USABLE this userVoucher");
         }
 
         voucher.setCurrentClaim(voucher.getCurrentClaim() != null ? voucher.getCurrentClaim() + 1 : 1L);
@@ -109,19 +109,19 @@ public class OrderVoucherService {
 //        if (!"USABLE".equalsIgnoreCase(userVoucher.getStatus())) {
 //            return false;
 //        }
-//        OrderVoucher voucher = userVoucher.getVoucher();
-//        if (voucher == null || !"ACTIVE".equalsIgnoreCase(voucher.getStatus())) {
+//        OrderVoucher userVoucher = userVoucher.getVoucher();
+//        if (userVoucher == null || !"ACTIVE".equalsIgnoreCase(userVoucher.getStatus())) {
 //            return false;
 //        }
 //        Instant now = Instant.now();
-//        if (voucher.getStartAt() != null && now.isBefore(voucher.getStartAt())) {
+//        if (userVoucher.getStartAt() != null && now.isBefore(userVoucher.getStartAt())) {
 //            return false;
 //        }
-//        if (voucher.getEndAt() != null && now.isAfter(voucher.getEndAt())) {
+//        if (userVoucher.getEndAt() != null && now.isAfter(userVoucher.getEndAt())) {
 //            return false;
 //        }
 //
-//        if (voucher.getMinOrderPrice() != null && voucher.getMinOrderPrice().compareTo(totalPrice) > 0) {
+//        if (userVoucher.getMinOrderPrice() != null && userVoucher.getMinOrderPrice().compareTo(totalPrice) > 0) {
 //            return false;
 //        }
 //        return true;
@@ -136,14 +136,14 @@ public class OrderVoucherService {
     @Transactional
     public UserOrderVoucher useOrderVoucher(String userOrderVoucherId, String userId) {
         UserOrderVoucher userVoucher = userOrderVoucherRepository.findById(userOrderVoucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User order voucher not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User order userVoucher not found"));
 
         if (!userVoucher.getUser().getId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this voucher");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this userVoucher");
         }
 
         if (!"USABLE".equalsIgnoreCase(userVoucher.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not in USABLE status");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not in USABLE voucherStatus");
         }
 
         userVoucher.setStatus("USED");
@@ -153,7 +153,7 @@ public class OrderVoucherService {
     @Transactional
     public void cancelOrderVoucher(String userOrderVoucherId) {
         UserOrderVoucher userVoucher = userOrderVoucherRepository.findById(userOrderVoucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery voucher not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery userVoucher not found"));
 
         userVoucher.setStatus("UNUSED");
         userOrderVoucherRepository.save(userVoucher);
@@ -162,10 +162,10 @@ public class OrderVoucherService {
 
 
     // TODO: Implement useOrderVoucher(String orderVoucherId, String userId)
-    // - Transition UserOrderVoucher status from "USABLE" to "USED" upon successful order creation/checkout
+    // - Transition UserOrderVoucher voucherStatus from "USABLE" to "USED" upon successful order creation/checkout
 
     // TODO: Implement releaseOrderVoucher(String orderVoucherId, String userId)
-    // - Revert UserOrderVoucher status from "USED" back to "USABLE" if an order is cancelled or payment fails
+    // - Revert UserOrderVoucher voucherStatus from "USED" back to "USABLE" if an order is cancelled or payment fails
 
     // TODO: Implement getUsableVouchersForUser(String userId, BigDecimal totalPrice)
     // - Retrieve all valid, active, and applicable vouchers for a user based on the current order finalTotal price

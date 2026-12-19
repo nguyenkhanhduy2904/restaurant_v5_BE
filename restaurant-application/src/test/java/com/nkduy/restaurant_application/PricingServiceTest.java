@@ -61,7 +61,7 @@ class PricingServiceTest {
 
     @Test
     void noVoucher_givesFullPrice() {
-        // same cart, voucher == null -> finalTotal 120,000, discountPerLine empty
+        // same cart, userVoucher == null -> finalTotal 120,000, discountPerLine empty
     }
 
     static BigDecimal bd(long v) { return BigDecimal.valueOf(v); }

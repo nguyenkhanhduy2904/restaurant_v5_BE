@@ -3,6 +3,7 @@ package com.nkduy.restaurant_application.order2.entity;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.voucher.entity.UserDeliveryVoucher;
+import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -98,9 +99,9 @@ public class Order {
     @JoinColumn(name = "user_order_voucher_id")
     private UserOrderVoucher userOrderVoucher;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_delivery_voucher_id")
-    private UserDeliveryVoucher userDeliveryVoucher;
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "user_delivery_voucher_id")
+//    private UserDeliveryVoucher userDeliveryVoucher;
 
     @NotNull
     @Column(name = "final_price", nullable = false, precision = 12)
@@ -115,15 +116,9 @@ public class Order {
             orphanRemoval = true
     )
     private Payment payment;
-
-
-
-
-
-
-
-
-
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_delivery_voucher_id")
+    private UserOrderVoucher userDeliveryVoucher;
 
 
 }

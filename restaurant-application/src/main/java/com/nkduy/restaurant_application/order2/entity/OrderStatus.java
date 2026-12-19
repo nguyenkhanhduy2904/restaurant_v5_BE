@@ -11,7 +11,7 @@ public enum OrderStatus {
 
     public boolean canMoveTo(OrderStatus nextStatus) {
         return switch (this){
-            case PENDING -> nextStatus == PREPARING;
+            case PENDING -> nextStatus == PREPARING || nextStatus == REJECTED;
             case REJECTED, CANCELLED, COMPLETED, DELIVERY_FAILED -> false;
             case PREPARING -> nextStatus == DELIVERING;
             case DELIVERING -> nextStatus == COMPLETED || nextStatus == DELIVERY_FAILED;

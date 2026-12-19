@@ -16,7 +16,7 @@ public record CreateVoucher2Request(
         Instant startAt,
         Instant endAt,
         Integer maxClaim,
-        Integer maxDiscount,
+//        Integer maxDiscount,
         VoucherRules rules,
         Map<String, Object> params
 ) {

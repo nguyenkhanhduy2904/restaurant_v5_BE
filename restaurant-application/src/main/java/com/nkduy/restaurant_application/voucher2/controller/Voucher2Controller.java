@@ -5,8 +5,13 @@ import com.nkduy.restaurant_application.voucher2.dto.request.ClaimVoucherRequest
 import com.nkduy.restaurant_application.voucher2.dto.request.CreateVoucher2Request;
 import com.nkduy.restaurant_application.voucher2.dto.response.ClaimVoucherResponse;
 import com.nkduy.restaurant_application.voucher2.dto.response.CreateVoucher2Response;
+import com.nkduy.restaurant_application.voucher2.dto.response.VoucherResponse;
 import com.nkduy.restaurant_application.voucher2.service.Voucher2Service;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -28,5 +33,33 @@ public class Voucher2Controller {
     public ApiResponse<ClaimVoucherResponse> claimVoucher(@AuthenticationPrincipal String userId, @RequestBody ClaimVoucherRequest request){
         return ApiResponse.ok(voucher2Service.claimVoucher(userId, request));
     }
+    @GetMapping("/my-vouchers")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<Page<VoucherResponse>> getMyVouchers(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(required = false, defaultValue = "UNUSED") String status,
+            @PageableDefault(
+                    size = 20,
+                    sort = "claimedAt",
+                    direction = Sort.Direction.DESC
+            )Pageable pageable
+            ){
+        return ApiResponse.ok(voucher2Service.getMyVouchers(userId, status, pageable));
+
+    }
+
+    @GetMapping("/vouchers")
+    public ApiResponse<Page<VoucherResponse>> getVouchers(
+            @RequestParam(required = false) String status,
+            @PageableDefault(
+                    size = 20,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            )Pageable pageable
+    ){
+        return ApiResponse.ok(voucher2Service.getVouchers(status, pageable));
+
+    }
+
 
 }

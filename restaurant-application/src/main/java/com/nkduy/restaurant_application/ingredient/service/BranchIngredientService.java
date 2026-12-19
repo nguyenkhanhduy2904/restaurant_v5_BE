@@ -3,12 +3,15 @@ package com.nkduy.restaurant_application.ingredient.service;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchStatus;
 import com.nkduy.restaurant_application.branch.service.BranchService;
+import com.nkduy.restaurant_application.exception.InsufficientStockException;
 import com.nkduy.restaurant_application.ingredient.entity.BranchIngredient;
 import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
 import com.nkduy.restaurant_application.ingredient.entity.StockStatus;
 import com.nkduy.restaurant_application.ingredient.repository.BranchIngredientRepository;
 import com.nkduy.restaurant_application.ingredient.repository.IngredientRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -73,6 +76,47 @@ public class BranchIngredientService {
         }
 
     }
+
+    @Transactional
+    public void consumeIngredient(String ingredientId, String branchId, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
+        }
+
+        int updated = branchIngredientRepository.deductIfEnough(branchId, ingredientId, amount);
+
+        if (updated == 0) {
+            throw new InsufficientStockException(ingredientId, amount);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasEnough(String ingredientId, String branchId, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
+        }
+        return branchIngredientRepository
+                .existsByBranchIdAndIngredientIdAndQuantityGreaterThanEqual(branchId, ingredientId, amount);
+    }
+
+    // same check, but throws the custom exception so callers can pick either style
+    @Transactional(readOnly = true)
+    public void ensureEnough(String ingredientId, String branchId, BigDecimal amount) {
+        if (!hasEnough(ingredientId, branchId, amount)) {
+            throw new InsufficientStockException(ingredientId, amount);
+        }
+    }
+
+    public Page<BranchIngredient> getBranchIngredients(String branchId, Pageable pageable){
+        Page<BranchIngredient> ls;
+        ls = branchIngredientRepository.findByBranchId(branchId, pageable);
+        return ls;
+    }
+
+
+
+
+
 
 
 

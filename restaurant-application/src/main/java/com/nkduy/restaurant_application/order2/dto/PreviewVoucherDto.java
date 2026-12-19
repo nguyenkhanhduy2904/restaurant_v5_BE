@@ -12,7 +12,6 @@ public record PreviewVoucherDto(
         VoucherType type,// temp, might change later
         VoucherApplyStatus status,
         BigDecimal totalDiscountAmount,
-        Map<String, BigDecimal> discountAmountByLineId,// lineId -> discountAmount
         VoucherRejectReason rejectReason,
         String message
 

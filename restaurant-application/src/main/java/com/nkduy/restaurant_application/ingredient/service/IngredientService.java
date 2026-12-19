@@ -1,15 +1,15 @@
 package com.nkduy.restaurant_application.ingredient.service;
 
-import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.ingredient.dto.model.IngredientDto;
 import com.nkduy.restaurant_application.ingredient.dto.request.CreateIngredientRequest;
+import com.nkduy.restaurant_application.ingredient.dto.request.ImportIngredient;
 import com.nkduy.restaurant_application.ingredient.dto.request.IngredientListRequest;
 import com.nkduy.restaurant_application.ingredient.dto.request.UpdateIngredientRequest;
+import com.nkduy.restaurant_application.ingredient.dto.response.BranchIngredientDto;
 import com.nkduy.restaurant_application.ingredient.dto.response.CreateIngredientResponse;
 import com.nkduy.restaurant_application.ingredient.dto.response.UpdateIngredientResponse;
 import com.nkduy.restaurant_application.ingredient.entity.BranchIngredient;
 import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
-import com.nkduy.restaurant_application.ingredient.repository.BranchIngredientRepository;
 import com.nkduy.restaurant_application.ingredient.repository.IngredientRepository;
 import com.nkduy.restaurant_application.mapper.IngredientMapper;
 import lombok.RequiredArgsConstructor;
@@ -89,5 +89,15 @@ public class IngredientService {
                 .stream()
                 .map(ingredientMapper::toIngredientDto)
                 .toList();
+    }
+
+    public IngredientDto importIngredient(ImportIngredient importIngredient) {
+        branchIngredientService.importIngredient(importIngredient.ingredientId(), importIngredient.branchId(), importIngredient.quantity());
+        return ingredientMapper.toIngredientDto(ingredientRepository.findById(importIngredient.ingredientId()).orElseThrow());
+    }
+
+    public Page<BranchIngredientDto> getBranchIngredients(String branchId, Pageable pageable) {
+        Page<BranchIngredient> ls = branchIngredientService.getBranchIngredients(branchId, pageable );
+        return ls.map(ingredientMapper::toBranchIngredientDto);
     }
 }

@@ -1,7 +1,6 @@
 package com.nkduy.restaurant_application.order2.controller;
 
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
-import com.nkduy.restaurant_application.order.dto.request.PreviewOrderRequest;
 import com.nkduy.restaurant_application.order2.dto.request.OrderCreateRequest;
 import com.nkduy.restaurant_application.order2.dto.request.OrderPreviewRequest;
 import com.nkduy.restaurant_application.order2.dto.response.OrderCreateResponse;
@@ -20,6 +19,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/order2")
 @RequiredArgsConstructor
@@ -28,8 +29,8 @@ public class Order2Controller {
 
     @PostMapping("/preview")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<OrderPreviewResponse> previewOrder(@RequestBody OrderPreviewRequest request){
-        return ApiResponse.ok(order2Service.previewOrder(request));
+    public ApiResponse<OrderPreviewResponse> previewOrder(@AuthenticationPrincipal String userId,@RequestBody OrderPreviewRequest request){
+        return ApiResponse.ok(order2Service.previewOrder(request, userId));
     }
 
     @PostMapping("/create-order")
@@ -51,13 +52,19 @@ public class Order2Controller {
             ) Pageable pageable
             ){
         return ApiResponse.ok(order2Service.getOrders(id, status, pageable));
-
     }
 
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<OrderDetailResponse> getOrderDetail(@PathVariable String id, @AuthenticationPrincipal String userId){
-        return ApiResponse.ok(order2Service.getOrderDetail(id, userId));
+    public ApiResponse<OrderDetailResponse> getMyOrderDetail(@PathVariable String id, @AuthenticationPrincipal String userId){
+        return ApiResponse.ok(order2Service.getMyOrderDetail(id, userId));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @GetMapping("/staff/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<OrderDetailResponse> getStaffOrderDetail(@PathVariable String id){
+        return ApiResponse.ok(order2Service.getStaffOrderDetail(id));
     }
 
     @GetMapping("/{id}/cancel")
@@ -66,6 +73,7 @@ public class Order2Controller {
         return ApiResponse.ok(order2Service.cancelOrder(userId, id));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @PatchMapping("/{id}/status/{status}")
     @ResponseStatus(HttpStatus.OK)
     public  ApiResponse<OrderDetailResponse> updateStatus(@AuthenticationPrincipal String userId, @PathVariable String id, @PathVariable OrderStatus status){
@@ -73,13 +81,31 @@ public class Order2Controller {
     }
 
 
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
-    @PatchMapping("/{id}/reject")
-    @ResponseStatus(HttpStatus.OK)
 
-    public ApiResponse<OrderDetailResponse> rejectOrder( @PathVariable String id){
-        return ApiResponse.ok(order2Service.rejectOrder( id));
+//    @PatchMapping("/{id}/reject")
+//    @ResponseStatus(HttpStatus.OK)
+//
+//    public ApiResponse<OrderDetailResponse> rejectOrder( @PathVariable String id){
+//        return ApiResponse.ok(order2Service.rejectOrder( id));
+//    }
+
+
+    @GetMapping("/orders/branch/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<Page<OrderSummaryResponse>> getBranchOrders(
+            @PathVariable(required = true) String id,
+            @RequestParam(required = false) List<OrderStatus> statuses,
+            @PageableDefault(
+                    sort = "createdAt",
+                    size = 20,
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable){
+        return ApiResponse.ok(order2Service.getBranchOrders(id, statuses, pageable));
     }
+
+
+
+
 
 
 

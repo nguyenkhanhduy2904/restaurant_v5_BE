@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.user.dto.response;
 
+import java.util.List;
+
 public record UserInfoResponse(
         String id,
         String displayName,
@@ -7,6 +9,8 @@ public record UserInfoResponse(
         String status,
         String phone,
         String gender,
-        String avatarUrl
+        String avatarUrl,
+        List<AddressResponse> addresses
+
 ) {
 }

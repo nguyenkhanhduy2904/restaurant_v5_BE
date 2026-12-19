@@ -3,10 +3,13 @@ package com.nkduy.restaurant_application.ingredient.controller;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.ingredient.dto.model.IngredientDto;
 import com.nkduy.restaurant_application.ingredient.dto.request.CreateIngredientRequest;
+import com.nkduy.restaurant_application.ingredient.dto.request.ImportIngredient;
 import com.nkduy.restaurant_application.ingredient.dto.request.IngredientListRequest;
 import com.nkduy.restaurant_application.ingredient.dto.request.UpdateIngredientRequest;
+import com.nkduy.restaurant_application.ingredient.dto.response.BranchIngredientDto;
 import com.nkduy.restaurant_application.ingredient.dto.response.CreateIngredientResponse;
 import com.nkduy.restaurant_application.ingredient.dto.response.UpdateIngredientResponse;
+import com.nkduy.restaurant_application.ingredient.entity.BranchIngredient;
 import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
 import com.nkduy.restaurant_application.ingredient.service.IngredientService;
 import jakarta.validation.Valid;
@@ -59,6 +62,23 @@ public class IngredientController {
     public ApiResponse<List<IngredientDto>> getIngredientsList(@RequestBody IngredientListRequest request){
         return ApiResponse.ok(ingredientService.getList(request));
     }
+
+    @PatchMapping("/import")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<IngredientDto> importIngredient(@RequestBody ImportIngredient importIngredient){
+        return ApiResponse.ok(ingredientService.importIngredient(importIngredient));
+    }
+
+    @GetMapping("/{branchId}/ingredients")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<Page<BranchIngredientDto>> getBranchIngredients(@PathVariable String branchId, @PageableDefault(
+            sort = "ingredient.name",
+            direction = Sort.Direction.ASC
+    ) Pageable pageable){
+        return ApiResponse.ok(ingredientService.getBranchIngredients(branchId, pageable));
+    }
+
+
 
 
 

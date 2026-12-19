@@ -6,9 +6,14 @@ import com.nkduy.restaurant_application.auth.dto.request.RegisterRequest;
 import com.nkduy.restaurant_application.auth.dto.response.AuthResponse;
 import com.nkduy.restaurant_application.auth.entity.LocalCredential;
 import com.nkduy.restaurant_application.auth.repository.LocalCredentialRepository;
+import com.nkduy.restaurant_application.branch.entity.Branch;
+import com.nkduy.restaurant_application.user.entity.StaffBranch;
+import com.nkduy.restaurant_application.branch.repository.BranchRepository;
 import com.nkduy.restaurant_application.image.service.StorageUrlService;
 import com.nkduy.restaurant_application.mapper.UserMapper;
+import com.nkduy.restaurant_application.user.dto.response.UserInfoResponse;
 import com.nkduy.restaurant_application.user.entity.User;
+import com.nkduy.restaurant_application.user.repository.StaffBranchRepository;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
 import com.nkduy.restaurant_application.user.service.UserImageService;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +35,8 @@ public class AuthService {
     private final RefreshTokenService refreshedTokenService;
     private final UserImageService userImageService;
     private final StorageUrlService storageUrlService;
+    private final BranchRepository branchRepository;
+    private final StaffBranchRepository staffBranchRepository;
 
 
     @Transactional
@@ -114,5 +121,35 @@ public class AuthService {
     public Void logOut(RefreshTokenRequest request) {
         refreshedTokenService.revokeIfPresent(request.refreshToken());
         return null;
+    }
+
+
+    
+    @Transactional
+    public UserInfoResponse registerStaff(String branchId, RegisterRequest request) {
+        Branch branch = branchRepository.findById(branchId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
+
+        if(localCredentialRepository.existsByEmail(request.email())){
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+        }
+        User newUser = createAccount(request.displayName(), request.phone(), request.gender(), "STAFF");
+
+        LocalCredential localCredential = LocalCredential.builder()
+                .email(request.email())
+                .passwordHashed(passwordEncoder.encode(request.password()))
+                .user(newUser)
+                .build();
+        localCredentialRepository.save(localCredential);
+
+        StaffBranch staffBranch = StaffBranch.builder()
+
+                .staff(newUser)
+                .branch(branch)
+                .build();
+
+        staffBranchRepository.save(staffBranch);
+
+       return userMapper.toUserInfoResponse(newUser, null);
+
     }
 }

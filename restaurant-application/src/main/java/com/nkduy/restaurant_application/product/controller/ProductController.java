@@ -14,6 +14,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -51,6 +52,34 @@ public class ProductController {
         return ApiResponse.ok(productService.getProductList(name, tagIds, matchAllTags, pageable));
     }
 
+    @GetMapping("/best-seller")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<Page<ProductSummaryResponse>> getBestSellerProducts(
+            @RequestParam Instant from,
+            @RequestParam Instant to,
+            @PageableDefault(
+                    size = 20
+            )
+            Pageable pageable
+            ){
+        return ApiResponse.ok(productService.getBestSeller(pageable, from, to));
+    }
+    @GetMapping("/new-arrival")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<Page<ProductSummaryResponse>> getNewArrivalProducts(
+            @RequestParam(defaultValue = "14") Integer fromLastDays,
+            @PageableDefault(
+                    size = 20
+            )
+            Pageable pageable
+    ){
+        return ApiResponse.ok(productService.getNewArrival(pageable, fromLastDays));
+    }
+
+
+
+
+
 
     @GetMapping("/{id}")
     public ApiResponse<ProductDetailResponse> getProduct(@PathVariable String id){
@@ -84,6 +113,8 @@ public class ProductController {
     public ApiResponse<TagResponse> updateTag(@PathVariable String id, @Valid @RequestBody UpdateTagRequest request){
         return ApiResponse.ok(productService.updateTag(id, request));
     }
+
+
 
 
 

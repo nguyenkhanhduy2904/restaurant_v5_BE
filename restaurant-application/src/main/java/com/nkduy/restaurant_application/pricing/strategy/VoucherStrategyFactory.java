@@ -19,7 +19,7 @@ public class VoucherStrategyFactory {
 
         VoucherStrategy strategy = strategies.get(type);
         if (strategy == null) {
-            throw new IllegalArgumentException("Unsupported voucher type: " + type);
+            throw new IllegalArgumentException("Unsupported userVoucher type: " + type);
         }
         return strategy;
     }

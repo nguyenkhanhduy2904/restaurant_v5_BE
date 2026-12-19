@@ -51,14 +51,8 @@ public class BranchService {
                 .build());
         addAllIngredientsToBranch(saved);
 
-        branchProductService.syncForBranch(saved, request.haveEveryProduct(), request.excludedProductIds());
+//        branchProductService.syncForBranch(saved, request.haveEveryProduct(), request.excludedProductIds());
 
-//        if(request.haveEveryProduct()){
-//            branchProductService.initializeBranchProducts(saved);
-//        }
-//        else if(request.excludedProductIds() != null){
-//            branchProductService.initializeBranchProductsWithExcluded(saved, request.excludedProductIds());
-//        }
         return new CreateBranchResponse(branchMapper.toBranchInfoResponse(saved));
     }
 
@@ -81,30 +75,6 @@ public class BranchService {
         branchIngredientRepository.saveAll(rows);   // an empty list is fine, no isEmpty check needed
     }
 
-
-//    private void addAllIngredientToBranch(String brandId) {
-//        List<String> ingredientIds = ingredientRepository.findAll().stream().map(Ingredient::getId).toList();
-//        Set<String> alreadyLink = branchIngredientRepository.findIngredientIdsByBranchId(brandId);
-//
-//        List<BranchIngredient> rows = new ArrayList<>();
-//        for(String id : ingredientIds){
-//            if(alreadyLink.contains(id)){
-//                continue;
-//            }
-//            Ingredient ingredient = ingredientRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
-//            BranchIngredient row = BranchIngredient.builder()
-//                    .branch(getBranchById(brandId))
-//                    .ingredient(ingredient)
-//                    .quantity(BigDecimal.ZERO)
-//                    .status(StockStatus.OUT_OF_STOCK)   // adjust to your enum
-//                    .build();
-//            rows.add(row);
-//
-//        }
-//        if(!rows.isEmpty()){
-//            branchIngredientRepository.saveAll(rows);
-//        }
-//    }
 
 
     public List<String> getAllBranchByStatus(BranchStatus status){

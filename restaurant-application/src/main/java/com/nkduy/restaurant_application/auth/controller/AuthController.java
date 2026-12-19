@@ -6,8 +6,11 @@ import com.nkduy.restaurant_application.auth.dto.request.RefreshTokenRequest;
 import com.nkduy.restaurant_application.auth.dto.request.RegisterRequest;
 import com.nkduy.restaurant_application.auth.dto.response.AuthResponse;
 import com.nkduy.restaurant_application.auth.service.AuthService;
+import com.nkduy.restaurant_application.branch.dto.response.BranchInfoResponse;
+import com.nkduy.restaurant_application.user.dto.response.UserInfoResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,5 +47,18 @@ public class AuthController {
     public ApiResponse<Void> logout(@Valid @RequestBody RefreshTokenRequest request){
         return ApiResponse.ok(authService.logOut(request));
     }
+
+
+    @PostMapping("/{branchId}/register-staff")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<UserInfoResponse> registerStaff(@RequestBody RegisterRequest request, @PathVariable String branchId ){
+        return  ApiResponse.ok(authService.registerStaff(branchId, request));
+    }
+
+
+
+
+
+
 
 }
