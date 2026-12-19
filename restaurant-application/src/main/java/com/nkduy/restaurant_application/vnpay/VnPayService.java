@@ -1,18 +1,28 @@
 package com.nkduy.restaurant_application.vnpay;
 
+import com.nkduy.restaurant_application.order.repository.PaymentRepository;
+import com.nkduy.restaurant_application.order2.dto.PaymentStatus;
+import com.nkduy.restaurant_application.order2.entity.Payment;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.TreeMap;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class VnPayService {
+
+
+    private final PaymentRepository paymentRepository;
 
     private static final String VERSION = "2.1.0";
     private static final String COMMAND = "pay";
@@ -31,9 +41,10 @@ public class VnPayService {
 
     public String createPaymentUrl(
             String transactionRef,
-            BigDecimal amount,
-            String clientIp
+            BigDecimal amount
+
     ) {
+        String clientIp = getClientIp();
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("Invalid payment amount");
         }
@@ -76,5 +87,86 @@ public class VnPayService {
         String secureHash = signatureService.sign(hashData);
 
         return properties.paymentUrl() + "?" + hashData + "&vnp_SecureHash=" + secureHash;
+    }
+
+
+    private String getClientIp() {
+        ServletRequestAttributes attributes =
+                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+
+        if (attributes == null) {
+            throw new IllegalStateException("No active HTTP request");
+        }
+
+        return attributes.getRequest().getRemoteAddr();
+    }
+
+    public Map<String, String> processIpn(Map<String, String> params) {
+
+        String receivedSignature = params.get("vnp_SecureHash");
+
+        if (receivedSignature == null ||
+                !signatureService.verify(
+                        VnPayParameterUtils.buildHashData(params),
+                        receivedSignature
+                )) {
+            return Map.of("RspCode", "97", "Message", "Invalid signature");
+        }
+
+        // 2. Verify merchant
+        if (!properties.tmnCode().equals(params.get("vnp_TmnCode"))) {
+            return Map.of("RspCode", "97", "Message", "Invalid merchant");
+        }
+
+        // 3. Find payment using our Payment UUID
+        String paymentId = params.get("vnp_TxnRef");
+
+        if (paymentId == null || paymentId.isBlank()) {
+            return Map.of("RspCode", "01", "Message", "Order not found");
+        }
+
+        Payment payment = paymentRepository.findById(paymentId).orElse(null);
+
+        if (payment == null) {
+            return Map.of("RspCode", "01", "Message", "Order not found");
+        }
+
+        try {
+            long receivedAmount = Long.parseLong(params.get("vnp_Amount"));
+            long expectedAmount = payment.getAmount()
+                    .multiply(BigDecimal.valueOf(100))
+                    .longValueExact();
+
+            if (receivedAmount != expectedAmount) {
+                return Map.of("RspCode", "04", "Message", "Invalid amount");
+            }
+        } catch (Exception e) {
+            return Map.of("RspCode", "04", "Message", "Invalid amount");
+        }
+
+        //  Prevent processing the same notification twice
+        if (payment.getPaymentStatus() != PaymentStatus.PENDING) {
+            return Map.of("RspCode", "02", "Message", "Order already confirmed");
+        }
+
+        // Determine payment result
+        boolean success =
+                "00".equals(params.get("vnp_ResponseCode")) &&
+                        "00".equals(params.get("vnp_TransactionStatus"));
+
+        if (success) {
+            payment.setPaymentStatus(PaymentStatus.COMPLETED);
+
+        } else {
+            payment.setPaymentStatus(PaymentStatus.FAILED);
+        }
+        payment.setUpdatedAt(Instant.now());
+
+        payment.setTransactionRef(params.get("vnp_TransactionNo"));
+
+        paymentRepository.save(payment);
+
+        return Map.of("RspCode", "00", "Message", "Confirm Success");
+
     }
 }

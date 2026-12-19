@@ -10,6 +10,7 @@ public record OrderCreateResponse(
         BigDecimal totalPrice,
         BigDecimal discountedAmount,
         BigDecimal deliveryFee,
-        BigDecimal deliveryDiscount
+        BigDecimal deliveryDiscount,
+        String vnpayUrl
 ) {
 }

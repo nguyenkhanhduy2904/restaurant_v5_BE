@@ -29,6 +29,7 @@ import com.nkduy.restaurant_application.product.repository.ProductIngredientRepo
 import com.nkduy.restaurant_application.product.repository.ProductRepository;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
+import com.nkduy.restaurant_application.vnpay.VnPayService;
 import com.nkduy.restaurant_application.voucher2.entity.OrderVoucher;
 import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 import com.nkduy.restaurant_application.voucher2.entity.VoucherTarget;
@@ -69,6 +70,8 @@ public class Order2Service {
 
     private final Pricing2Service pricingService;
     private final Voucher2Service voucherService;
+
+    private final VnPayService vnPayService;
 
 
     @Transactional(readOnly = true)
@@ -274,7 +277,7 @@ public class Order2Service {
                 .deliveryDiscount(pricing.deliveryDiscount())
                 .orderDiscounted(orderDiscounted)
                 .userOrderVoucher(q.userOrderVoucher())
-                .userDeliveryVoucher(q.userDeliveryVoucher()) //For now TODO
+                .userDeliveryVoucher(q.userDeliveryVoucher())
                 .finalPrice(pricing.total())
                 .build();
 
@@ -307,7 +310,7 @@ public class Order2Service {
                 .paymentMethod(request.paymentMethod())
                 .order(order)
                 .amount(pricing.total())               // was: sum of lineTotal
-                .transactionRef("")//should gen by Back end
+                .transactionRef("")//can add later
                 .build();
 
 
@@ -316,14 +319,27 @@ public class Order2Service {
         order.setPayment(payment);
         order.setOrderItems(orderItems);
 
-        // TODO: mark q.userOrderVoucher() / q.userDeliveryVoucher() as USED here
+
         voucherService.setUsed(q.userOrderVoucher());
         voucherService.setUsed(q.userDeliveryVoucher());
 
         Order saved = order2Repository.save(order);
+        //a flush for safe, dunno if the id already wrote or not
+
+        String paymentUrl = null;
+
+        if (request.paymentMethod() == PaymentMethod.VN_PAY) {
+            paymentUrl = vnPayService.createPaymentUrl(
+                    payment.getId(),
+                    payment.getAmount()
+
+            );
+        }
+
+
         return new OrderCreateResponse(saved.getId(), "Your Order have save successfully",
                 saved.getCreatedAt(), saved.getFinalPrice(), saved.getOrderDiscounted(),
-                saved.getDeliveryFee(), saved.getDeliveryDiscount());
+                saved.getDeliveryFee(), saved.getDeliveryDiscount(), paymentUrl);
     }
 
     public Page<OrderSummaryResponse> getOrders(String id, OrderStatus status, Pageable pageable) {
