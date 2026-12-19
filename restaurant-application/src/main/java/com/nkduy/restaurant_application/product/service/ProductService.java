@@ -282,6 +282,7 @@ public class ProductService {
     }
 
 
+    @Transactional(readOnly = true)
     public Page<ProductSummaryResponse> getProductList(
             String name,
             Set<String> tagIds,
@@ -387,6 +388,7 @@ public class ProductService {
 //    }
 
 
+    @Transactional(readOnly = true)
     public List<TagResponse> getTagList(TagListRequest request) {
         return tagRepository.findAllById(request.tagIds())
                 .stream()
@@ -394,6 +396,7 @@ public class ProductService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public ProductDetailResponse getProductById(String id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
@@ -401,6 +404,7 @@ public class ProductService {
         return productMapper.toProductDetailResponse(product);
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductSummaryResponse> getBestSeller(Pageable pageable, Instant from, Instant to) {
         Page<Product> products;
         if (from == null || to == null) {
@@ -421,6 +425,7 @@ public class ProductService {
         });
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductSummaryResponse> getNewArrival(
             Pageable pageable,
             Integer fromLastDays
