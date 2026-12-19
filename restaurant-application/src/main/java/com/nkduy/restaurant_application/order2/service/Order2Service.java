@@ -307,10 +307,11 @@ public class Order2Service {
                 .paymentMethod(request.paymentMethod())
                 .order(order)
                 .amount(pricing.total())               // was: sum of lineTotal
-                .transactionRef(request.transactionRef())
+                .transactionRef("")//should gen by Back end
                 .build();
-        payment.setPaymentStatus(payment.getPaymentMethod() == PaymentMethod.VN_PAY
-                ? PaymentStatus.COMPLETED : PaymentStatus.PENDING);
+
+
+        payment.setPaymentStatus(PaymentStatus.PENDING);
 
         order.setPayment(payment);
         order.setOrderItems(orderItems);
