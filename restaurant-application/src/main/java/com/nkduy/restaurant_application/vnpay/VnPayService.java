@@ -60,16 +60,21 @@ public class VnPayService {
                 now.plusMinutes(15).format(DATE_FORMAT));
 
         // Generate signature from sorted parameters.
-        String hashData = VnPayParameterUtils.buildHashData(params);
+//        String hashData = VnPayParameterUtils.buildHashData(params);
+//
+//        String secureHash = signatureService.sign(hashData);
+//
+//        // Add signature after signing.
+//        params.put("vnp_SecureHash", secureHash);
+//
+//        String queryString =
+//                VnPayParameterUtils.buildQueryString(params);
+//
+//        return properties.paymentUrl() + "?" + queryString;
 
+        String hashData = VnPayParameterUtils.buildHashData(params);
         String secureHash = signatureService.sign(hashData);
 
-        // Add signature after signing.
-        params.put("vnp_SecureHash", secureHash);
-
-        String queryString =
-                VnPayParameterUtils.buildQueryString(params);
-
-        return properties.paymentUrl() + "?" + queryString;
+        return properties.paymentUrl() + "?" + hashData + "&vnp_SecureHash=" + secureHash;
     }
 }

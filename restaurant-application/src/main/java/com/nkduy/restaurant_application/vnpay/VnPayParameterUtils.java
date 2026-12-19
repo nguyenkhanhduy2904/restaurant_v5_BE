@@ -8,38 +8,23 @@ import java.util.stream.Collectors;
 
 public final class VnPayParameterUtils {
 
-    private VnPayParameterUtils() {
+    private VnPayParameterUtils() {}
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.US_ASCII);
     }
 
-    /**
-     * Builds the canonical query string used for signing.
-     */
+    /** Sorted, encoded "key=value" pairs. Used for BOTH hashing and the URL. */
     public static String buildHashData(Map<String, String> parameters) {
-        return parameters.entrySet().stream()
-                .filter(entry -> entry.getValue() != null
-                        && !entry.getValue().isBlank())
-                .filter(entry -> !entry.getKey().equals("vnp_SecureHash")
-                        && !entry.getKey().equals("vnp_SecureHashType"))
-                .sorted(Map.Entry.comparingByKey())
-                .map(entry -> URLEncoder.encode(
-                        entry.getKey(), StandardCharsets.UTF_8
-                ) + "=" + URLEncoder.encode(
-                        entry.getValue(), StandardCharsets.UTF_8
-                ))
+        return new TreeMap<>(parameters).entrySet().stream()
+                .filter(e -> e.getValue() != null && !e.getValue().isEmpty())
+                .filter(e -> !e.getKey().equals("vnp_SecureHash")
+                        && !e.getKey().equals("vnp_SecureHashType"))
+                .map(e -> e.getKey() + "=" + encode(e.getValue()))
                 .collect(Collectors.joining("&"));
     }
 
-    /**
-     * Builds the query string appended to the payment URL.
-     */
-    public static String buildQueryString(Map<String, String> parameters) {
-        return new TreeMap<>(parameters).entrySet().stream()
-                .filter(entry -> entry.getValue() != null)
-                .map(entry -> URLEncoder.encode(
-                        entry.getKey(), StandardCharsets.UTF_8
-                ) + "=" + URLEncoder.encode(
-                        entry.getValue(), StandardCharsets.UTF_8
-                ))
-                .collect(Collectors.joining("&"));
-    }
+//    public static String buildQueryString(Map<String, String> parameters) {
+//        return buildHashData(parameters); // same output; SecureHash is added separately
+//    }
 }
