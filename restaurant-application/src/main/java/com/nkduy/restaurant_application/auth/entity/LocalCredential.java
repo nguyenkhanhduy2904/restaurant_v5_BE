@@ -4,6 +4,7 @@ import com.nkduy.restaurant_application.user.entity.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
@@ -25,14 +26,20 @@ public class LocalCredential {
     private String passwordHashed;
 
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+//    @NotNull
+    @Builder.Default
+    @ColumnDefault("0")
+    @Column(name = "is_verify", nullable = false)
+    private Boolean isVerify = false;
 
 
 }

@@ -1,17 +1,15 @@
 package com.nkduy.restaurant_application.auth.controller;
 
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
-import com.nkduy.restaurant_application.auth.dto.request.LoginRequest;
-import com.nkduy.restaurant_application.auth.dto.request.RefreshTokenRequest;
-import com.nkduy.restaurant_application.auth.dto.request.RegisterRequest;
+import com.nkduy.restaurant_application.auth.dto.request.*;
 import com.nkduy.restaurant_application.auth.dto.response.AuthResponse;
+import com.nkduy.restaurant_application.auth.dto.response.VerifyRequest;
 import com.nkduy.restaurant_application.auth.service.AuthService;
-import com.nkduy.restaurant_application.branch.dto.response.BranchInfoResponse;
 import com.nkduy.restaurant_application.user.dto.response.UserInfoResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -53,6 +51,50 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<UserInfoResponse> registerStaff(@RequestBody RegisterRequest request, @PathVariable String branchId ){
         return  ApiResponse.ok(authService.registerStaff(branchId, request));
+    }
+
+    @GetMapping("/verify-email")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<String> requestEmailVerification(
+            @AuthenticationPrincipal String id
+    ) {
+        return ApiResponse.ok(authService.requestEmailVerification(id));
+    }
+
+    @PostMapping("/verify-email")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<UserInfoResponse> confirmEmailVerification(
+            @AuthenticationPrincipal String id,
+            @RequestBody VerifyRequest request
+    ) {
+        return ApiResponse.ok(
+                authService.confirmEmailVerification(id, request.otp())
+        );
+    }
+
+    @PostMapping("/change-pass")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<String> changePassword(@AuthenticationPrincipal String id, @RequestBody ChangePassRequest request){
+        return ApiResponse.ok(authService.changePass(id, request));
+    }
+
+    @PostMapping("/mail/test")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<String> testEmailService(@RequestParam String email ,@RequestParam String subject, @RequestParam String content){
+        return ApiResponse.ok(authService.testEmail(email,subject, content));
+    }
+
+    @GetMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<String> requestForgotPassword(@RequestParam String email){
+        return ApiResponse.ok(authService.requestForgotPassword(email));
+    }
+
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<String> confirmForgotPassword(@RequestBody VerifyForgotPassRequest request){
+        return ApiResponse.ok(authService.confirmForgotPassword(request));
+
     }
 
 

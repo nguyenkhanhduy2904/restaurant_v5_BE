@@ -95,6 +95,9 @@ public class Voucher2Service {
 
         User user = userRepository.findById(userId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
+        if(userVoucherRepository.existsByUserIdAndVoucherId(userId, voucher.getId())){
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Voucher already claimed");
+        }
 
         if(voucher.getEndAt().isBefore(Instant.now())){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is already expired");
@@ -113,6 +116,7 @@ public class Voucher2Service {
 
                 .build();
         UserOrderVoucher saved = userVoucherRepository.save(userVoucher);
+        voucher.setCurrentClaim(voucher.getCurrentClaim()+1);
 
         return new ClaimVoucherResponse(
                 saved.getVoucher().getName(),

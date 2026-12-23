@@ -22,12 +22,12 @@ public record CreateBranchRequest(
         @NotNull(message = "Latitude is required")
         @DecimalMin(value = "-90.0", message = "Latitude must be >= -90.0")
         @DecimalMax(value = "90.0", message = "Latitude must be <= 90.0")
-        BigDecimal latitude,
+        BigDecimal latitude
 
-        @NotNull
-        boolean haveEveryProduct,
-
-
-        Set<String> excludedProductIds
+//        @NotNull
+//        boolean haveEveryProduct,
+//
+//
+//        Set<String> excludedProductIds
 ) {
 }

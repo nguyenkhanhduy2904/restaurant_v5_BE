@@ -18,6 +18,7 @@ public record OrderPreviewResponse(
         PreviewVoucherDto orderVoucher,
         PreviewVoucherDto deliveryVoucher,
         List<PreviewErrorDto> errors,
-        Boolean readyToPlaceOrder
+        Boolean readyToPlaceOrder,
+        Double km
 ) {
 }

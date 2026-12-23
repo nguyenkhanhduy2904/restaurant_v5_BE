@@ -9,4 +9,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface UserVoucherRepository extends JpaRepository<UserOrderVoucher, String> {
     Page<UserOrderVoucher> findByUserId(String userId, Pageable pageable);
     Page<UserOrderVoucher> findByUserIdAndStatus(String userId, String status, Pageable pageable);
+    boolean existsByUserIdAndVoucherId(String userId, String voucherId);
 }

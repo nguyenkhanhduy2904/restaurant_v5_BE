@@ -10,4 +10,5 @@ import java.util.Optional;
 public interface VoucherRepository extends JpaRepository<OrderVoucher, String> {
     Optional<OrderVoucher> findByCode(String code);
     Page<OrderVoucher> findByStatus(String status, Pageable pageable);
+
 }

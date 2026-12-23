@@ -1,15 +1,13 @@
 package com.nkduy.restaurant_application.product.service;
 
 import com.nkduy.restaurant_application.branch.service.BranchProductService;
-import com.nkduy.restaurant_application.image.entity.Upload;
-import com.nkduy.restaurant_application.image.entity.UploadStatus;
-import com.nkduy.restaurant_application.image.repository.UploadRepository;
 import com.nkduy.restaurant_application.image.service.StorageUrlService;
 import com.nkduy.restaurant_application.image.service.UploadImageService;
 import com.nkduy.restaurant_application.ingredient.entity.Ingredient;
 import com.nkduy.restaurant_application.ingredient.repository.IngredientRepository;
 import com.nkduy.restaurant_application.mapper.ProductMapper;
 import com.nkduy.restaurant_application.order2.entity.OrderStatus;
+import com.nkduy.restaurant_application.order2.repository.Order2Repository;
 import com.nkduy.restaurant_application.product.dto.request.*;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.CreateProductRequest;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.dtorequest.ProductIngredientRequest;
@@ -31,7 +29,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -53,6 +50,8 @@ public class ProductService {
 
     private final UploadImageService uploadImageService;
     private final StorageUrlService storageUrlService;
+
+    private final Order2Repository order2Repository;
 
 
 
@@ -457,5 +456,81 @@ public class ProductService {
                     thumbnailUrl
             );
         });
+    }
+
+
+    @Transactional
+    public ProductDetailResponse updateMetaData(String productId, ProductMetaData request) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        Set<String> tagIds = new HashSet<>(request.tagIds());
+        List<Tag> tags = tagRepository.findAllById(tagIds);
+        if (tags.size() != tagIds.size()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
+        }
+
+        product.setName(request.name());
+        product.setDescription(request.description());
+        product.setUnitPrice(request.unitPrice());
+        product.setStatus(request.status());
+        product.getTags().clear();
+        product.getTags().addAll(tags);
+
+        return productMapper.toProductDetailResponse(product); // no save() needed
+    }
+
+    @Transactional
+    public ProductDetailResponse updateProductOptions(String productId, @Valid UpdateProductOptionRequest request) {
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        product.getOptions().clear();
+        request.options().forEach(dto ->
+                product.getOptions().add(buildProductOption(product, dto)));
+
+        productRepository.flush();
+        return productMapper.toProductDetailResponse(product);
+
+    }
+
+    @Transactional
+    public ProductDetailResponse updateProductSize(String productId, UpdateProductSizeRequest request) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        product.getActiveSizes().forEach(size -> size.setActive(false));
+
+        request.sizes().forEach(dto ->
+                product.getSizes().add(buildProductSize(product, dto)));
+
+        productRepository.flush();
+        return productMapper.toProductDetailResponse(product);
+    }
+
+    @Transactional
+    public ProductDetailResponse updateProductImage(String productId, UpdateProductImageRequest request) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        Map<String, ProductImage> old = product.getImages().stream()
+                .collect(Collectors.toMap(ProductImage::getId, Function.identity()));
+
+        Map<Integer, String> newUploads = new HashMap<>();
+
+        request.uploadIds().forEach((order, value) -> {
+            ProductImage existing = old.remove(value);
+            if (existing != null) {
+                existing.setDisplayOrder(Long.valueOf(order));
+            } else {
+                newUploads.put(order, value); // not a current image, so it's an upload
+            }
+        });
+
+        product.getImages().removeAll(old.values());
+        product.getImages().addAll(buildProductImages(product, newUploads)); // your method
+
+        productRepository.flush();
+        return productMapper.toProductDetailResponse(product);
     }
 }

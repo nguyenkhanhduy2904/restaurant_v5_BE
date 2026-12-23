@@ -51,4 +51,20 @@ public class VnPayController {
         }
     }
 
+    @GetMapping(value = "/return", produces = "text/html;charset=UTF-8")
+    public String paymentReturn(@RequestParam Map<String, String> params) {
+        // Same checks as the IPN; ipn() also catches and logs errors.
+        String code = ipn(params).get("RspCode");
+
+        boolean accepted = "00".equals(code) || "02".equals(code);
+        boolean paid = accepted
+                && "00".equals(params.get("vnp_ResponseCode"))
+                && "00".equals(params.get("vnp_TransactionStatus"));
+
+        return "<html><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<body style='text-align:center;font-family:sans-serif;padding-top:80px'>"
+                + "<h2>" + (paid ? "Payment successful" : "Payment not completed") + "</h2>"
+                + "<p>Close this page to return to the app.</p></body></html>";
+    }
+
 }

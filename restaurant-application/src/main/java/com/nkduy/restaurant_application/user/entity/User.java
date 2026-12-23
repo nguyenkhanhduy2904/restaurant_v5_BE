@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.user.entity;
 
+import com.nkduy.restaurant_application.auth.entity.LocalCredential;
 import com.nkduy.restaurant_application.image.entity.UserAvatar;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -79,6 +80,12 @@ public class User {
         address.setUser(null);
     }
 
+    @OneToOne(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private LocalCredential localCredential;
 
 
 

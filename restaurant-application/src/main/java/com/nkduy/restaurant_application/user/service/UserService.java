@@ -45,7 +45,7 @@ public class UserService {
 
     public UserInfoResponse getMe(String id) {
         User user = userRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        return userMapper.toUserInfoResponse(user, storageUrlService.getPublicUrl(userImageService.getUserAvatarUrl(user.getId())));
+        return userMapper.toUserInfoResponse(user);
     }
 
     @Transactional
@@ -62,7 +62,7 @@ public class UserService {
             user.setGender(request.gender());
         }
         String avatarUrl = userImageService.getUserAvatarUrl(id);
-        return userMapper.toUserInfoResponse(userRepository.save(user), storageUrlService.getPublicUrl(userImageService.getUserAvatarUrl(user.getId())));
+        return userMapper.toUserInfoResponse(userRepository.save(user));
     }
 
     @Transactional
@@ -167,10 +167,8 @@ public class UserService {
         userRepository.flush();
 
         return userMapper.toUserInfoResponse(
-                user,
-                storageUrlService.getPublicUrl(
-                        userImageService.getUserAvatarUrl(user.getId())
-                )
+                user
+
         );
     }
 
@@ -191,10 +189,8 @@ public class UserService {
         user.removeAddress(address);
 
         return userMapper.toUserInfoResponse(
-                user,
-                storageUrlService.getPublicUrl(
-                        userImageService.getUserAvatarUrl(user.getId())
-                )
+                user
+
         );
     }
 
@@ -215,10 +211,8 @@ public class UserService {
         target.setIsMain(true);
 
         return userMapper.toUserInfoResponse(
-                user,
-                storageUrlService.getPublicUrl(
-                        userImageService.getUserAvatarUrl(user.getId())
-                )
+                user
+
         );
     }
 }

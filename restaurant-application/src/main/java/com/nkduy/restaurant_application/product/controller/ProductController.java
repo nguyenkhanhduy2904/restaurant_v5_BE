@@ -34,6 +34,8 @@ public class ProductController {
 
 
 
+
+
     @PostMapping("/create-tag")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TagResponse> createTag(@Valid @RequestBody CreateTagRequest request){
@@ -113,6 +115,36 @@ public class ProductController {
     public ApiResponse<TagResponse> updateTag(@PathVariable String id, @Valid @RequestBody UpdateTagRequest request){
         return ApiResponse.ok(productService.updateTag(id, request));
     }
+
+
+    @PutMapping("/product/{productId}/meta-data")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<ProductDetailResponse> updateProductMetaData(@PathVariable String productId,@Valid @RequestBody ProductMetaData request){
+        return ApiResponse.ok(productService.updateMetaData(productId,request));
+
+    }
+
+    @PutMapping("/product/{productId}/options")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<ProductDetailResponse>updateProductOptions(@PathVariable String productId, @Valid @RequestBody UpdateProductOptionRequest request){
+        return ApiResponse.ok(productService.updateProductOptions(productId, request));
+    }
+
+    @PutMapping("/product/{productId}/sizes")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<ProductDetailResponse> updateProductSizes(@PathVariable String productId, @Valid @RequestBody UpdateProductSizeRequest request){
+        return ApiResponse.ok(productService.updateProductSize(productId, request));
+    }
+
+    @PutMapping("/product/{productId}/images")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<ProductDetailResponse> updateProductImage(@PathVariable String productId, @Valid @RequestBody UpdateProductImageRequest request){
+        return ApiResponse.ok(productService.updateProductImage(productId, request));
+    }
+
+
+
+
 
 
 

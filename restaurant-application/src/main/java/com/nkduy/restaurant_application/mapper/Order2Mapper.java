@@ -62,7 +62,8 @@ public class Order2Mapper {
                     toPaymentDto(order.getPayment()),
                     order.getOrderItems().stream()
                             .map(item -> toOrder2ItemDto(item, stockByItemId.get(item.getId())))
-                            .toList()
+                            .toList(),
+                    order.getDeliveryDistance().doubleValue()
 
 
             );
@@ -99,10 +100,5 @@ public class Order2Mapper {
         );
     }
 
-//    //helper func
-//    private List<String> voucherIds(UserVoucher userVoucher) {
-//        return userVoucher == null || userVoucher.getId() == null
-//                ? List.of()
-//                : List.of(userVoucher.getId());
-//    }
+
 }

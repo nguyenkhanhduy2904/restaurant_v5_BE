@@ -23,10 +23,10 @@ public record UpdateBranchRequest(
         @DecimalMax(value = "90.0", message = "Latitude must be <= 90.0")
         BigDecimal latitude,
 
-        Boolean haveEveryProduct,//using Boolean instead of boolean allow null value, when FE wont send this field
-
-
-        Set<String> excludedProductIds,
+//        Boolean haveEveryProduct,//using Boolean instead of boolean allow null value, when FE wont send this field
+//
+//
+//        Set<String> excludedProductIds,
 
         BranchStatus status
 

@@ -10,7 +10,8 @@ public record UserInfoResponse(
         String phone,
         String gender,
         String avatarUrl,
-        List<AddressResponse> addresses
+        List<AddressResponse> addresses,
+        Boolean isVerify
 
 ) {
 }

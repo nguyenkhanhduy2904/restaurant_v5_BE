@@ -119,14 +119,14 @@ public class BranchService {
             branch.setStatus(request.status());
         }
 
-        if (request.haveEveryProduct() != null || request.excludedProductIds() != null) {
-            if (request.haveEveryProduct() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "haveEveryProduct is required when excludedProductIds is sent");
-            }
-            branchProductService.syncForBranch(
-                    branch, request.haveEveryProduct(), request.excludedProductIds());
-        }
+//        if (request.haveEveryProduct() != null || request.excludedProductIds() != null) {
+//            if (request.haveEveryProduct() == null) {
+//                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+//                        "haveEveryProduct is required when excludedProductIds is sent");
+//            }
+//            branchProductService.syncForBranch(
+//                    branch, request.haveEveryProduct(), request.excludedProductIds());
+//        }
 
         return branchMapper.toBranchInfoResponse(branchRepository.save(branch));
     }

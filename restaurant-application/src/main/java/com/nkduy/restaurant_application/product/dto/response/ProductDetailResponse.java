@@ -10,10 +10,12 @@ public record ProductDetailResponse(
         String id,
         String name,
         BigDecimal unitPrice,
+
         List<ProductOptionResponse> options,
         List<ProductSizeResponse> sizes,
         List<TagResponse> tags,
-        List<ProductImageResponse> images
+        List<ProductImageResponse> images,
+        String description
 
 ) {
 }

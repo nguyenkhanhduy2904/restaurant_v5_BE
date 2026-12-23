@@ -2,12 +2,14 @@ package com.nkduy.restaurant_application.branch.repository;
 
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchStatus;
+import com.nkduy.restaurant_application.order2.entity.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 
 public interface BranchRepository extends JpaRepository<Branch, String> {
@@ -17,5 +19,21 @@ public interface BranchRepository extends JpaRepository<Branch, String> {
     // BranchRepository
     @Query("select b.id from Branch b where b.status = :status")
     List<String> findIdsByStatus(@Param("voucherStatus") BranchStatus status);
+
+    @Query("""
+    SELECT o.branch
+    FROM Order o
+    WHERE o.status = :status
+      AND o.createdAt >= :from
+      AND o.createdAt < :to
+    GROUP BY o.branch
+    ORDER BY SUM(o.finalPrice) DESC
+""")
+    List<Branch> findBestPerformingBranch(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("status") OrderStatus status,
+            Pageable pageable
+    );
 }
 

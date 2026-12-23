@@ -6,6 +6,7 @@ import com.nkduy.restaurant_application.order2.entity.Payment;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -101,6 +102,7 @@ public class VnPayService {
         return attributes.getRequest().getRemoteAddr();
     }
 
+    @Transactional
     public Map<String, String> processIpn(Map<String, String> params) {
 
         String receivedSignature = params.get("vnp_SecureHash");

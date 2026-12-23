@@ -62,10 +62,10 @@ public class DeliveryFlatDiscountUnderKmStrategy implements VoucherStrategy{
 
         BigDecimal distance = current.deliveryDistance();
         if (distance == null) {
-            return VoucherRejectReason.CONFLICT;   // distance couldn't be calculated TODO: should be another reject enum
+            return VoucherRejectReason.FAILED_TO_APPLY;   // distance couldn't be calculated TODO: should be another reject enum
         }
         if (distance.compareTo(BigDecimal.valueOf(p.km())) >= 0) {
-            return VoucherRejectReason.CONFLICT;   // too far for this voucher TODO: should be another reject enum
+            return VoucherRejectReason.REJECTED;   // too far for this voucher TODO: should be another reject enum
         }
         return null;
     }

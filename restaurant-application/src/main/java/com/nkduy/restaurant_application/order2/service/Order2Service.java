@@ -87,7 +87,8 @@ public class Order2Service {
                 q.orderVoucher(),
                 q.deliveryVoucher(),
                 q.errors(),
-                q.ready());
+                q.ready(),
+                q.km());
     }
 
     private List<CartItemResponseDto> applyPricingToItems(List<CartItemResponseDto> items, List<LineResult> results){
@@ -445,15 +446,33 @@ public class Order2Service {
         Order order = order2Repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
-        if (!order.getStatus().canMoveTo(status)) {
+        OrderStatus oldStatus = order.getStatus();
+
+        if (!oldStatus.canMoveTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Can't move order to this status");
         }
 
-        if (order.getStatus() == OrderStatus.PENDING && status == OrderStatus.PREPARING) {
+        if (oldStatus == OrderStatus.PENDING && status == OrderStatus.PREPARING) {
             deductIngredients(order);
         }
 
         order.setStatus(status);
+
+        if (oldStatus == OrderStatus.PENDING && status == OrderStatus.REJECTED) {
+            if (order.getUserOrderVoucher() != null) {
+                order.getUserOrderVoucher().setStatus("UNUSED");
+            }
+            if (order.getUserDeliveryVoucher() != null) {
+                order.getUserDeliveryVoucher().setStatus("UNUSED");
+            }
+            if(order.getPayment() != null){
+                order.getPayment().setPaymentStatus(PaymentStatus.CANCELLED);
+                if(order.getPayment().getPaymentMethod() == PaymentMethod.VN_PAY){
+                    order.getPayment().setRefundStatus("REQUIRED");
+                }
+            }
+        }
+
         order2Repository.saveAndFlush(order);
         return order2Mapper.toOrderDetailResponse(order);
     }

@@ -93,6 +93,10 @@ public class Product {
     private List<ProductImage> images = new ArrayList<>();
 
 
+    public List<ProductSize> getActiveSizes() {
+        return sizes.stream().filter(s -> Boolean.TRUE.equals(s.getActive())).toList();
+    }
+
 
 
 

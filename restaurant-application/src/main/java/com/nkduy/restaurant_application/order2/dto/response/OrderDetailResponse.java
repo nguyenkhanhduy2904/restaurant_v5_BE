@@ -30,6 +30,7 @@ public record OrderDetailResponse(
         VoucherResponse deliveryVoucher,
         BigDecimal finalPrice,
         PaymentDto paymentDto,
-        List<Order2ItemDto> items
+        List<Order2ItemDto> items,
+        Double km
 ) {
 }

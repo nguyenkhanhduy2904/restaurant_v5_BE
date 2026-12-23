@@ -15,18 +15,42 @@ import org.springframework.stereotype.Component;
 public class UserMapper {
     private final BranchMapper branchMapper;
     private final StorageUrlService storageUrlService;
-    public UserInfoResponse toUserInfoResponse(User user, String avatarUrl) {
+//    public UserInfoResponse toUserInfoResponse(User user, String avatarUrl) {
+//        return new UserInfoResponse(
+//                user.getId()
+//                , user.getDisplayName()
+//                , user.getRole()
+//                , user.getStatus()
+//                , user.getPhone()
+//                , user.getGender()
+//
+//        , avatarUrl,
+//                user.getAddresses().stream().map(this::toAddressResponse).toList());
+//
+//    }
+
+    public UserInfoResponse toUserInfoResponse(User user) {
+        String avatarUrl = user.getAvatar() != null
+                ? user.getAvatar().getUrl()
+                : null;
+
+        Boolean isVerify = user.getLocalCredential() != null
+                ? user.getLocalCredential().getIsVerify()
+                : null;
+
         return new UserInfoResponse(
-                user.getId()
-                , user.getDisplayName()
-                , user.getRole()
-                , user.getStatus()
-                , user.getPhone()
-                , user.getGender()
-
-        , avatarUrl,
-                user.getAddresses().stream().map(this::toAddressResponse).toList());
-
+                user.getId(),
+                user.getDisplayName(),
+                user.getRole(),
+                user.getStatus(),
+                user.getPhone(),
+                user.getGender(),
+                storageUrlService.getPublicUrl(avatarUrl),
+                user.getAddresses().stream()
+                        .map(this::toAddressResponse)
+                        .toList(),
+                isVerify
+        );
     }
 
     public AddressResponse toAddressResponse(UserAddress userAddress){
@@ -43,14 +67,14 @@ public class UserMapper {
 
     public StaffInfo toStaffInfoResponse(StaffBranch staffBranch){
         User user = staffBranch.getStaff();
-        String avatarUrl = null;
-
-        if(user.getAvatar() != null){
-            avatarUrl = storageUrlService.getPublicUrl(user.getAvatar().getUrl());
-        }
+//        String avatarUrl = null;
+//
+//        if(user.getAvatar() != null){
+//            avatarUrl = storageUrlService.getPublicUrl(user.getAvatar().getUrl());
+//        }
         
         return new StaffInfo(
-                toUserInfoResponse(user, avatarUrl),
+                toUserInfoResponse(user),
                 branchMapper.toBranchInfoResponse(staffBranch.getBranch())
         );
     }
