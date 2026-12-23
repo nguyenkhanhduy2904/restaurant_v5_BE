@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment result</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      padding: 80px 24px;
+      text-align: center;
+      font-family: system-ui, sans-serif;
+    }
+    #icon { font-size: 64px; line-height: 1; }
+    .success { color: #2e7d32; }
+    .failed { color: #c62828; }
+  </style>
+</head>
+<body>
+  <div id="icon" aria-hidden="true"></div>
+  <h2 id="title">Payment result</h2>
+  <p id="message">Close this page to return to the app.</p>
+
+  <script>
+    // Display only. These values come from the URL and are not verified here;
+    // the backend records the payment from VNPay's IPN call.
+    const params = new URLSearchParams(location.search);
+    const paid = params.get('vnp_ResponseCode') === '00'
+        && params.get('vnp_TransactionStatus') === '00';
+
+    const icon = document.getElementById('icon');
+    icon.textContent = paid ? '\u2713' : '\u2715';
+    icon.className = paid ? 'success' : 'failed';
+
+    document.getElementById('title').textContent =
+        paid ? 'Payment received' : 'Payment not completed';
+    document.getElementById('message').textContent = paid
+        ? 'Close this page and check your order for confirmation.'
+        : 'Close this page to return to the app.';
+  </script>
+</body>
+</html>
