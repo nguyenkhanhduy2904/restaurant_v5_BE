@@ -1,7 +1,10 @@
 package com.nkduy.restaurant_application.vnpay;
 
 import com.nkduy.restaurant_application.order.repository.PaymentRepository;
+import com.nkduy.restaurant_application.order2.dto.PaymentMethod;
 import com.nkduy.restaurant_application.order2.dto.PaymentStatus;
+import com.nkduy.restaurant_application.order2.entity.Order;
+import com.nkduy.restaurant_application.order2.entity.OrderStatus;
 import com.nkduy.restaurant_application.order2.entity.Payment;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -127,7 +130,7 @@ public class VnPayService {
             return Map.of("RspCode", "01", "Message", "Order not found");
         }
 
-        Payment payment = paymentRepository.findById(paymentId).orElse(null);
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId).orElse(null);
 
         if (payment == null) {
             return Map.of("RspCode", "01", "Message", "Order not found");
@@ -146,21 +149,29 @@ public class VnPayService {
             return Map.of("RspCode", "04", "Message", "Invalid amount");
         }
 
-        //  Prevent processing the same notification twice
-        if (payment.getPaymentStatus() != PaymentStatus.PENDING) {
-            return Map.of("RspCode", "02", "Message", "Order already confirmed");
-        }
-
-        // Determine payment result
         boolean success =
                 "00".equals(params.get("vnp_ResponseCode")) &&
                         "00".equals(params.get("vnp_TransactionStatus"));
 
+        PaymentStatus current = payment.getPaymentStatus();
+        // money can arrive after we already gave up on the payment (timeout or cancel)
+        boolean latePayment = success &&
+                (current == PaymentStatus.FAILED || current == PaymentStatus.CANCELLED);
+
+        //  Prevent processing the same notification twice
+        if (current != PaymentStatus.PENDING && !latePayment) {
+            return Map.of("RspCode", "02", "Message", "Order already confirmed");
+        }
+
         if (success) {
             payment.setPaymentStatus(PaymentStatus.COMPLETED);
 
+            OrderStatus orderStatus = payment.getOrder().getStatus();
+            if (orderStatus == OrderStatus.CANCELLED || orderStatus == OrderStatus.REJECTED) {
+                payment.setRefundStatus("REQUIRED");
+            }
         } else {
-            payment.setPaymentStatus(PaymentStatus.FAILED);
+            fail(payment);
         }
         payment.setUpdatedAt(Instant.now());
 
@@ -170,5 +181,38 @@ public class VnPayService {
 
         return Map.of("RspCode", "00", "Message", "Confirm Success");
 
+    }
+
+    /** Fails a VNPay payment that is still pending, e.g. one nobody finished paying. */
+    @Transactional
+    public void expirePayment(String paymentId) {
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId).orElse(null);
+
+        // a callback may have settled it between the search and the lock
+        if (payment == null
+                || payment.getPaymentMethod() != PaymentMethod.VN_PAY
+                || payment.getPaymentStatus() != PaymentStatus.PENDING) {
+            return;
+        }
+
+        fail(payment);
+    }
+
+    /** Failed payment: the order is rejected and the customer gets the vouchers back. */
+    private void fail(Payment payment) {
+        payment.setPaymentStatus(PaymentStatus.FAILED);
+
+        Order order = payment.getOrder();
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return;
+        }
+
+        order.setStatus(OrderStatus.REJECTED);
+        if (order.getUserOrderVoucher() != null) {
+            order.getUserOrderVoucher().setStatus("UNUSED");
+        }
+        if (order.getUserDeliveryVoucher() != null) {
+            order.getUserDeliveryVoucher().setStatus("UNUSED");
+        }
     }
 }

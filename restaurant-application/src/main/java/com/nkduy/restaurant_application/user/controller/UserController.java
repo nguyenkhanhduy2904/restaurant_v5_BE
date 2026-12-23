@@ -50,12 +50,14 @@ public class UserController {
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Page<StaffInfo>> getStaff(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String branchId,
+            @RequestParam(required = false) String name,
             @PageableDefault(
                     size = 20
 
             )Pageable pageable
             ){
-        return ApiResponse.ok(userService.getStaff(status, pageable));
+        return ApiResponse.ok(userService.getStaff(status, branchId, name,  pageable));
     }
 
     @PatchMapping("/staff/{id}")

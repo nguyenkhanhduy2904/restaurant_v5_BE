@@ -10,10 +10,12 @@ import com.nkduy.restaurant_application.ingredient.service.BranchIngredientServi
 import com.nkduy.restaurant_application.ingredient.service.IngredientService;
 import com.nkduy.restaurant_application.mapper.BranchMapper;
 import com.nkduy.restaurant_application.mapper.Order2Mapper;
+import com.nkduy.restaurant_application.order.repository.PaymentRepository;
 import com.nkduy.restaurant_application.order2.dto.*;
 import com.nkduy.restaurant_application.order2.dto.request.OrderCreateRequest;
 import com.nkduy.restaurant_application.order2.dto.request.OrderPreviewRequest;
 import com.nkduy.restaurant_application.order2.dto.response.*;
+import com.nkduy.restaurant_application.review.repository.ReviewRepository;
 import com.nkduy.restaurant_application.order2.entity.Order;
 import com.nkduy.restaurant_application.order2.entity.OrderItem;
 import com.nkduy.restaurant_application.order2.entity.OrderStatus;
@@ -72,6 +74,8 @@ public class Order2Service {
     private final Voucher2Service voucherService;
 
     private final VnPayService vnPayService;
+    private final PaymentRepository paymentRepository;
+    private final ReviewRepository reviewRepository;
 
 
     @Transactional(readOnly = true)
@@ -166,7 +170,7 @@ public class Order2Service {
         BigDecimal additionPrice = BigDecimal.ZERO;
 
         if(item.sizeId()!=null && !item.sizeId().isBlank()){
-            ProductSize size = product.getSizes().stream().filter(s -> s.getId().equals(item.sizeId())).findFirst().orElse(null);
+            ProductSize size = product.getActiveSizes().stream().filter(s -> s.getId().equals(item.sizeId())).findFirst().orElse(null);
             if (size == null){
                 lineErrors.add(new PreviewErrorDto(item.lineId(), "Invalid size", PreviewErrorCode.INVALID_SIZE));
                 return invalidLine(item, product, sizeName, sizeId, lineErrors);
@@ -179,7 +183,7 @@ public class Order2Service {
 
         }
 
-        else if(!product.getSizes().isEmpty()){
+        else if(!product.getActiveSizes().isEmpty()){
             lineErrors.add(new PreviewErrorDto(item.lineId(), "Size required", PreviewErrorCode.SIZE_REQUIRED));
             return invalidLine(item, product, sizeName, sizeId, lineErrors);
 
@@ -370,7 +374,9 @@ public class Order2Service {
         if(!order.getUser().getId().equals(userId)){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found (this order is not yours, delete this part after testing)");
         }
-        return order2Mapper.toOrderDetailResponse(order);
+        // Tells the app which lines can still be reviewed.
+        return order2Mapper.toOrderDetailResponse(
+                order, Map.of(), reviewRepository.findReviewedOrderItemIds(order.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -429,6 +435,7 @@ public class Order2Service {
 
     @Transactional
     public OrderDetailResponse cancelOrder(String userId, String id) {
+        paymentRepository.findByOrderIdForUpdate(id); // lock first, see PaymentRepository
         Order order = order2Repository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         if(!order.getUser().getId().equals(userId)){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found (this order is not yours, delete this part after testing)");
@@ -437,12 +444,24 @@ public class Order2Service {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Can't cancel order in this voucherStatus");
         }
         order.setStatus(OrderStatus.CANCELLED);
+
+        // a deliberate cancel keeps the vouchers used; only money already paid is owed back
+        Payment payment = order.getPayment();
+        if (payment != null && payment.getPaymentMethod() == PaymentMethod.VN_PAY) {
+            if (payment.getPaymentStatus() == PaymentStatus.COMPLETED) {
+                payment.setRefundStatus("REQUIRED");
+            } else if (payment.getPaymentStatus() == PaymentStatus.PENDING) {
+                payment.setPaymentStatus(PaymentStatus.CANCELLED);
+            }
+        }
+
         order2Repository.saveAndFlush(order);
         return order2Mapper.toOrderDetailResponse(order);
     }
 
     @Transactional
     public OrderDetailResponse updateStatus(String userId, String id, OrderStatus status) {
+        paymentRepository.findByOrderIdForUpdate(id); // lock first, see PaymentRepository
         Order order = order2Repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
@@ -452,7 +471,14 @@ public class Order2Service {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Can't move order to this status");
         }
 
+        Payment payment = order.getPayment();
+        boolean vnPay = payment != null && payment.getPaymentMethod() == PaymentMethod.VN_PAY;
+        boolean paid = vnPay && payment.getPaymentStatus() == PaymentStatus.COMPLETED;
+
         if (oldStatus == OrderStatus.PENDING && status == OrderStatus.PREPARING) {
+            if (vnPay && !paid) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Order has not been paid yet");
+            }
             deductIngredients(order);
         }
 
@@ -465,12 +491,15 @@ public class Order2Service {
             if (order.getUserDeliveryVoucher() != null) {
                 order.getUserDeliveryVoucher().setStatus("UNUSED");
             }
-            if(order.getPayment() != null){
-                order.getPayment().setPaymentStatus(PaymentStatus.CANCELLED);
-                if(order.getPayment().getPaymentMethod() == PaymentMethod.VN_PAY){
-                    order.getPayment().setRefundStatus("REQUIRED");
-                }
+            // a paid payment stays COMPLETED so the record of the money is kept
+            if (payment != null && !paid) {
+                payment.setPaymentStatus(PaymentStatus.CANCELLED);
             }
+        }
+
+        // rejected or undeliverable after paying: the money is refunded by hand
+        if (paid && (status == OrderStatus.REJECTED || status == OrderStatus.DELIVERY_FAILED)) {
+            payment.setRefundStatus("REQUIRED");
         }
 
         order2Repository.saveAndFlush(order);

@@ -35,13 +35,14 @@ public class BranchController {
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Page<BranchInfoResponse>> getBranchList(
             @RequestParam(required = false) BranchStatus status,
+            @RequestParam(required = false) String name,
             @PageableDefault(
                     size = 20,
                     sort = "name",
                     direction = Sort.Direction.ASC
             ) Pageable pageable
     ){
-        return ApiResponse.ok(branchService.getAllBranchByStatus(status, pageable));
+        return ApiResponse.ok(branchService.getAllBranchByStatus(status, name, pageable));
     }
 
     @PatchMapping("/{id}")

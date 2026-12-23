@@ -18,7 +18,10 @@ public class ReviewMapper {
                 review.getOrderItem().getSizeName(),
                 review.getOrderItem().getOptionNames(),
                 review.getUser().getDisplayName(),
-                storageUrlService.getPublicUrl(review.getUser().getAvatar().getUrl()),
+                // Not every user has uploaded an avatar; the app shows a placeholder for null.
+                review.getUser().getAvatar() == null
+                        ? null
+                        : storageUrlService.getPublicUrl(review.getUser().getAvatar().getUrl()),
                 Math.toIntExact(review.getRating()),
                 review.getComment(),
                 review.getCreatedAt(),

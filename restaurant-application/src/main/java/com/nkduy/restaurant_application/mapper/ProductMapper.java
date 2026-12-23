@@ -58,7 +58,8 @@ public class ProductMapper {
                 product.getActiveSizes().stream().map(this::toProductSizeResponse).toList(),
                 product.getTags().stream().map(this::toTagResponse).toList(),
                 product.getImages().stream().map(this::toProductImageResponse).toList(),
-                product.getDescription()
+                product.getDescription(),
+                product.getStatus()
 
         );
     }

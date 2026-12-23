@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -33,6 +34,14 @@ public class Order2Mapper {
     }
 
     public OrderDetailResponse toOrderDetailResponse(Order order, Map<String, ItemStock> stockByItemId){
+        return toOrderDetailResponse(order, stockByItemId, Set.of());
+    }
+
+    /** @param reviewedItemIds order item ids that already have a review */
+    public OrderDetailResponse toOrderDetailResponse(
+            Order order,
+            Map<String, ItemStock> stockByItemId,
+            Set<String> reviewedItemIds){
             return new OrderDetailResponse(
                     order.getId(),
                     order.getUser().getId(),
@@ -61,7 +70,10 @@ public class Order2Mapper {
                     order.getFinalPrice(),
                     toPaymentDto(order.getPayment()),
                     order.getOrderItems().stream()
-                            .map(item -> toOrder2ItemDto(item, stockByItemId.get(item.getId())))
+                            .map(item -> toOrder2ItemDto(
+                                    item,
+                                    stockByItemId.get(item.getId()),
+                                    reviewedItemIds.contains(item.getId())))
                             .toList(),
                     order.getDeliveryDistance().doubleValue()
 
@@ -81,7 +93,7 @@ public class Order2Mapper {
         );
     }
 
-    public Order2ItemDto toOrder2ItemDto(OrderItem item, ItemStock itemStock){
+    public Order2ItemDto toOrder2ItemDto(OrderItem item, ItemStock itemStock, boolean reviewed){
         return new Order2ItemDto(
                 item.getId(),
                 item.getName(),
@@ -95,7 +107,8 @@ public class Order2Mapper {
                 item.getSizeAdditionPrice(),
                 item.getOptionNames(),
                 storageUrlService.getPublicUrl(item.getProduct().getImages().getFirst().getObjectKey()),
-                itemStock
+                itemStock,
+                reviewed
 
         );
     }

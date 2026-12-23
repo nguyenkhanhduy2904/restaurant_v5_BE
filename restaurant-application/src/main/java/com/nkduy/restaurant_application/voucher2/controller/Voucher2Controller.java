@@ -13,7 +13,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,6 +28,20 @@ import org.springframework.web.bind.annotation.*;
 public class Voucher2Controller {
     private final Voucher2Service voucher2Service;
 
+    // Turns a failed role check into the right status code:
+    //   401 = no valid token (missing, expired or invalid), 403 = signed in but not an admin.
+    // The 401 matters because the app only refreshes its token when it gets a 401.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean signedIn = auth != null && !(auth instanceof AnonymousAuthenticationToken);
+        HttpStatus status = signedIn ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
+        return ResponseEntity.status(status)
+                .body(ApiResponse.fail(signedIn ? "Access denied" : "Sign in required"));
+    }
+
+    // Creates a voucher. Admin only.
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateVoucher2Response> createVoucher(@RequestBody CreateVoucher2Request request){
@@ -48,6 +68,22 @@ public class Voucher2Controller {
 
     }
 
+    // Switches a voucher on or off, for example {"status": "INACTIVE"}. Admin only.
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{voucherId}/status")
+    public ApiResponse<VoucherResponse> updateStatus(
+            @PathVariable String voucherId,
+            @RequestBody UpdateStatusRequest request
+    ){
+        return ApiResponse.ok(voucher2Service.updateStatus(voucherId, request.status()));
+    }
+
+    // Body of the request above. Status is the only field, so nothing else can be changed.
+    public record UpdateStatusRequest(String status) {
+    }
+
+    // Lists all vouchers, including their codes. Admin only.
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/vouchers")
     public ApiResponse<Page<VoucherResponse>> getVouchers(
             @RequestParam(required = false) String status,

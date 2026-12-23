@@ -18,7 +18,9 @@ public record Order2ItemDto(
         BigDecimal additionPrice,
         List<String> optionItemNames,
         String thumbnailUrl,
-        ItemStock itemStock
+        ItemStock itemStock,
+        // true once this line has a review. Filled only for the customer's order detail.
+        boolean reviewed
 
 
 ) {

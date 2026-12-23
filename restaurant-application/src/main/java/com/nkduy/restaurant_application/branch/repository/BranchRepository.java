@@ -16,6 +16,10 @@ public interface BranchRepository extends JpaRepository<Branch, String> {
 //    List<String> findAllByStatus(BranchStatus voucherStatus);
     Page<Branch> findAllByStatus(BranchStatus status, Pageable pageable);
 
+    // name search: part of the name, ignoring case
+    Page<Branch> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    Page<Branch> findByStatusAndNameContainingIgnoreCase(BranchStatus status, String name, Pageable pageable);
+
     // BranchRepository
     @Query("select b.id from Branch b where b.status = :status")
     List<String> findIdsByStatus(@Param("voucherStatus") BranchStatus status);

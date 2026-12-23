@@ -87,14 +87,19 @@ public class BranchService {
     }
 
 
-    public Page<BranchInfoResponse> getAllBranchByStatus(BranchStatus status, Pageable pageable) {
+    public Page<BranchInfoResponse> getAllBranchByStatus(BranchStatus status, String name, Pageable pageable) {
         Page<Branch> ls;
+        String search = name == null || name.isBlank() ? null : name.trim();
 
-        if(status == null){
-            ls = branchRepository.findAll(pageable);
+        if(search == null){
+            ls = status == null
+                    ? branchRepository.findAll(pageable)
+                    : branchRepository.findAllByStatus(status, pageable);
         }
         else{
-            ls= branchRepository.findAllByStatus(status, pageable);
+            ls = status == null
+                    ? branchRepository.findByNameContainingIgnoreCase(search, pageable)
+                    : branchRepository.findByStatusAndNameContainingIgnoreCase(status, search, pageable);
         }
         return ls.map(branchMapper::toBranchInfoResponse);
     }

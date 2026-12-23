@@ -85,17 +85,14 @@ public class UserService {
 
     }
 
-    public Page<StaffInfo> getStaff(String status, Pageable pageable) {
+    public Page<StaffInfo> getStaff(String status, String branchId, String name, Pageable pageable) {
+        return staffBranchRepository
+                .search(blankToNull(status), blankToNull(branchId), blankToNull(name), pageable)
+                .map(userMapper::toStaffInfoResponse);
+    }
 
-        Page<StaffBranch> ls;
-
-        if(status == null){
-            ls = staffBranchRepository.findAll(pageable);
-        }
-        else{
-            ls = staffBranchRepository.findByStatus(status, pageable);
-        }
-        return ls.map(userMapper::toStaffInfoResponse);
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Transactional

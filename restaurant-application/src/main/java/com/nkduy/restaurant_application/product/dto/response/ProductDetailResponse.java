@@ -15,7 +15,8 @@ public record ProductDetailResponse(
         List<ProductSizeResponse> sizes,
         List<TagResponse> tags,
         List<ProductImageResponse> images,
-        String description
+        String description,
+        ProductStatus status
 
 ) {
 }

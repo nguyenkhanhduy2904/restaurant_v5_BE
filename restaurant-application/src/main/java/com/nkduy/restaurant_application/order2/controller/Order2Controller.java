@@ -90,6 +90,7 @@ public class Order2Controller {
 //    }
 
 
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @GetMapping("/orders/branch/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Page<OrderSummaryResponse>> getBranchOrders(
