@@ -16,7 +16,12 @@ public class VnPayController {
     @GetMapping("/ipn")
     public Map<String, String> ipn(@RequestParam Map<String, String> params) {
         try {
-            return vnPayService.processIpn(params);
+            Map<String, String> result = vnPayService.processIpn(params);
+            log.info("VNPAY IPN txnRef={} tmnCode={} responseCode={} status={} -> RspCode={} ({})",
+                    params.get("vnp_TxnRef"), params.get("vnp_TmnCode"),
+                    params.get("vnp_ResponseCode"), params.get("vnp_TransactionStatus"),
+                    result.get("RspCode"), result.get("Message"));
+            return result;
         } catch (Exception e) {
             log.error("VNPAY IPN failed", e);
             return Map.of("RspCode", "99", "Message", "Unknown error");
