@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.complaint.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.complaint.dto.request.CreateComplaintRequest;
 import com.nkduy.restaurant_application.complaint.dto.request.CreateComplaintResultRequest;
 import com.nkduy.restaurant_application.complaint.dto.response.CreateComplaintResponse;
@@ -15,10 +17,8 @@ import com.nkduy.restaurant_application.order2.repository.Order2Repository;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -39,24 +39,24 @@ public class ComplaintService {
 
     @Transactional
     public CreateComplaintResponse createComplaint(String userId, CreateComplaintRequest request) {
-        Order order = order2Repository.findById(request.orderId()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = order2Repository.findById(request.orderId()).orElseThrow(()-> new ApiException(ErrorCode.ORDER_NOT_FOUND));
 
         if(Instant.now().isAfter(order.getCreatedAt().plus(24, ChronoUnit.HOURS))){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You can only create a complaint for an order within 24 hours of its creation");
+            throw new ApiException(ErrorCode.COMPLAINT_WINDOW_CLOSED);
         }
 
         if(!order.getUser().getId().equals(userId)){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found (this order is not yours, delete this part after testing)");
+            throw new ApiException(ErrorCode.ORDER_NOT_FOUND);
         }
 
         Map<String, OrderItem> orderItemMap = order.getOrderItems().stream().collect(Collectors.toMap(OrderItem::getId, orderItem -> orderItem));
 
         if(!request.orderItemIds().stream().allMatch(orderItemMap::containsKey)){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more order items not found");
+            throw new ApiException(ErrorCode.ORDER_ITEM_NOT_FOUND);
         };
 
         if(orderItemMap.size() != request.orderItemIds().size()){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more order items not found");
+            throw new ApiException(ErrorCode.ORDER_ITEM_NOT_FOUND);
         }
 
         Complaint complaint = Complaint.builder()
@@ -109,9 +109,9 @@ public class ComplaintService {
     @Transactional
     public CreateComplaintResultResponse createComplaintResult(String userId, String id, CreateComplaintResultRequest request) {
 
-        Complaint complaint = complaintRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Complaint not found"));
+        Complaint complaint = complaintRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.COMPLAINT_NOT_FOUND));
 
-        User user = userRepository.findById(userId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(userId).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
 
 
         ComplaintResult result = ComplaintResult.builder()

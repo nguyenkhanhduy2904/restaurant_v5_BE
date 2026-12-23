@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.branch.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.branch.dto.request.CreateBranchRequest;
 import com.nkduy.restaurant_application.branch.dto.request.UpdateBranchRequest;
 import com.nkduy.restaurant_application.branch.dto.response.BranchInfoResponse;
@@ -20,11 +22,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -83,7 +83,7 @@ public class BranchService {
    }
     public Branch getBranchById(String id) {
         return branchRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.BRANCH_NOT_FOUND));
     }
 
 

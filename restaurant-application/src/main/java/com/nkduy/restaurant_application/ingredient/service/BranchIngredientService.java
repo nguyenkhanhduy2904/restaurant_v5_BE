@@ -1,5 +1,8 @@
 package com.nkduy.restaurant_application.ingredient.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
+import java.util.Map;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchStatus;
 import com.nkduy.restaurant_application.branch.service.BranchService;
@@ -12,10 +15,8 @@ import com.nkduy.restaurant_application.ingredient.repository.IngredientReposito
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -60,13 +61,13 @@ public class BranchIngredientService {
     public void importIngredient(String ingredientId, String branchId, BigDecimal quantity){
 
         if (quantity == null || quantity.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than 0");
+            throw new ApiException(ErrorCode.VALUE_MUST_BE_POSITIVE, Map.of("field", "quantity"));
         }
 
         int update = branchIngredientRepository.addQuantity(branchId, ingredientId, quantity);
 
         if(update == 0){
-            Ingredient ingredient = ingredientRepository.findById(ingredientId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
+            Ingredient ingredient = ingredientRepository.findById(ingredientId).orElseThrow(()-> new ApiException(ErrorCode.INGREDIENT_NOT_FOUND));
             branchIngredientRepository.save(BranchIngredient.builder()
                     .branch(branchService.getBranchById(branchId))
                     .ingredient(ingredient)
@@ -80,7 +81,7 @@ public class BranchIngredientService {
     @Transactional
     public void consumeIngredient(String ingredientId, String branchId, BigDecimal amount) {
         if (amount == null || amount.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
+            throw new ApiException(ErrorCode.VALUE_MUST_BE_POSITIVE, Map.of("field", "amount"));
         }
 
         int updated = branchIngredientRepository.deductIfEnough(branchId, ingredientId, amount);
@@ -93,7 +94,7 @@ public class BranchIngredientService {
     @Transactional(readOnly = true)
     public boolean hasEnough(String ingredientId, String branchId, BigDecimal amount) {
         if (amount == null || amount.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
+            throw new ApiException(ErrorCode.VALUE_MUST_BE_POSITIVE, Map.of("field", "amount"));
         }
         return branchIngredientRepository
                 .existsByBranchIdAndIngredientIdAndQuantityGreaterThanEqual(branchId, ingredientId, amount);

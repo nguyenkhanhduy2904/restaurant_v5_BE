@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.voucher.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.mapper.VoucherMapper;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
@@ -10,10 +12,8 @@ import com.nkduy.restaurant_application.voucher2.entity.UserOrderVoucher;
 import com.nkduy.restaurant_application.voucher.repository.OrderVoucherRepository;
 import com.nkduy.restaurant_application.voucher.repository.UserOrderVoucherRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 
@@ -28,27 +28,27 @@ public class UserOrderVoucherService {
     @Transactional
     public CreateUserOrderVoucherResponse claimVoucher(CreateUserOrderVoucherRequest request, String userId) {
         OrderVoucher voucher = orderVoucherRepository.findByCode(request.code())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Voucher not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.VOUCHER_NOT_FOUND));
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         if (!"ACTIVE".equalsIgnoreCase(voucher.getStatus())) {
 
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not active");
+            throw new ApiException(ErrorCode.VOUCHER_INACTIVE);
         }
 
         Instant now = Instant.now();
 
         if (voucher.getEndAt() != null && now.isAfter(voucher.getEndAt())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher has expired");
+            throw new ApiException(ErrorCode.VOUCHER_EXPIRED);
         }
 
         if (voucher.getMaxClaim() != null && voucher.getCurrentClaim() != null && voucher.getCurrentClaim() >= voucher.getMaxClaim()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Voucher claim limit reached");
+            throw new ApiException(ErrorCode.VOUCHER_CLAIM_LIMIT_REACHED);
         }
 
         if (userOrderVoucherRepository.existsByUserIdAndVoucherId(user.getId(), voucher.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already have this userVoucher");
+            throw new ApiException(ErrorCode.VOUCHER_ALREADY_CLAIMED);
         }
 
         voucher.setCurrentClaim(voucher.getCurrentClaim() != null ? voucher.getCurrentClaim() + 1 : 1L);

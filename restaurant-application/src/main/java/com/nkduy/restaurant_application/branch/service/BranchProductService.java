@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.branch.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchProduct;
 import com.nkduy.restaurant_application.branch.entity.BranchProductStatus;
@@ -8,10 +10,8 @@ import com.nkduy.restaurant_application.branch.repository.BranchRepository;
 import com.nkduy.restaurant_application.product.entity.Product;
 import com.nkduy.restaurant_application.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -181,9 +181,7 @@ public class BranchProductService {
             return Set.of(); // everything available; any list sent is ignored
         }
         if (excludedIds == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "An excluded list is required when not every item is available");
+            throw new ApiException(ErrorCode.EXCLUDED_BRANCHES_REQUIRED);
         }
         return excludedIds;
     }

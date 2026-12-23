@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.auth.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.auth.dto.request.*;
 import com.nkduy.restaurant_application.auth.dto.response.AuthResponse;
 import com.nkduy.restaurant_application.auth.entity.LocalCredential;
@@ -19,11 +21,9 @@ import com.nkduy.restaurant_application.user.repository.StaffBranchRepository;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
 import com.nkduy.restaurant_application.user.service.UserImageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -50,7 +50,7 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if(localCredentialRepository.existsByEmail(request.email())){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+            throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         User newUser = createAccount(request.displayName(), request.phone(), request.gender(), "CUSTOMER");
 
@@ -70,7 +70,7 @@ public class AuthService {
     @Transactional
     public AuthResponse registerAdmin(RegisterRequest request) {
         if(localCredentialRepository.existsByEmail(request.email())){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+            throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         User newUser = createAccount(request.displayName(), request.phone(), request.gender(), "ADMIN");
 
@@ -109,14 +109,14 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        LocalCredential localCredential = localCredentialRepository.findByEmail(request.email()).orElseThrow(()-> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        LocalCredential localCredential = localCredentialRepository.findByEmail(request.email()).orElseThrow(()-> new ApiException(ErrorCode.INVALID_CREDENTIALS));
 
         if (!passwordEncoder.matches(request.password(), localCredential.getPasswordHashed())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
         }
         User user = localCredential.getUser();
         if(!"ACTIVE".equals(user.getStatus())){
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account is disabled");
+            throw new ApiException(ErrorCode.ACCOUNT_DISABLED);
         }
 
 
@@ -138,10 +138,10 @@ public class AuthService {
     
     @Transactional
     public UserInfoResponse registerStaff(String branchId, RegisterRequest request) {
-        Branch branch = branchRepository.findById(branchId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
+        Branch branch = branchRepository.findById(branchId).orElseThrow(()-> new ApiException(ErrorCode.BRANCH_NOT_FOUND));
 
         if(localCredentialRepository.existsByEmail(request.email())){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+            throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         User newUser = createAccount(request.displayName(), request.phone(), request.gender(), "STAFF");
 
@@ -169,11 +169,11 @@ public class AuthService {
 
     @Transactional
     public String requestEmailVerification(String id) {
-        User user = userRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         LocalCredential cred = user.getLocalCredential();
         if(cred == null){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+            throw new ApiException(ErrorCode.USER_NOT_FOUND);
         }
         otpRepository.findByUserIdAndPurposeAndConsumedFalse(user.getId(), "VERIFY_EMAIL")
                 .ifPresent(old -> old.setConsumed(true));
@@ -197,37 +197,27 @@ public class AuthService {
     @Transactional
     public UserInfoResponse confirmEmailVerification(String id, String otp) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         LocalCredential cred = user.getLocalCredential();
 
         if (cred == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Local credential not found"
-            );
+            throw new ApiException(ErrorCode.LOCAL_CREDENTIAL_NOT_FOUND);
         }
 
         Otp verificationOtp = otpRepository
                 .findByUserIdAndPurposeAndConsumedFalse(
                         user.getId(), "VERIFY_EMAIL"
                 )
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "OTP not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.OTP_INVALID));
 
         if (verificationOtp.getExpiredAt().isBefore(Instant.now())) {
             otpRepository.delete(verificationOtp);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "OTP expired"
-            );
+            throw new ApiException(ErrorCode.OTP_EXPIRED);
         }
 
         if (!verificationOtp.getOtp().equals(otp)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Invalid OTP"
-            );
+            throw new ApiException(ErrorCode.OTP_INVALID);
         }
 
         cred.setIsVerify(true);
@@ -239,31 +229,23 @@ public class AuthService {
     @Transactional
     public String changePass(String id, ChangePassRequest request) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         LocalCredential cred = user.getLocalCredential();
 
         if (cred == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Local credential not found"
-            );
+            throw new ApiException(ErrorCode.LOCAL_CREDENTIAL_NOT_FOUND);
         }
 
         if(!cred.getIsVerify()){
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Email not verified"
-            );
+            throw new ApiException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
 
         if (!passwordEncoder.matches(
                 request.oldPass(),
                 cred.getPasswordHashed()
         )) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Incorrect old password"
-            );
+            throw new ApiException(ErrorCode.INCORRECT_OLD_PASSWORD);
         }
 
         cred.setPasswordHashed(
@@ -280,9 +262,9 @@ public class AuthService {
 
     @Transactional
     public String requestForgotPassword(String email) {
-        LocalCredential localCredential = localCredentialRepository.findByEmail(email).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Email not found"));
+        LocalCredential localCredential = localCredentialRepository.findByEmail(email).orElseThrow(()-> new ApiException(ErrorCode.EMAIL_NOT_FOUND));
         if(!localCredential.getIsVerify()){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email not verified");
+            throw new ApiException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
         otpRepository.findByUserIdAndPurposeAndConsumedFalse(
                         localCredential.getUser().getId(), "FORGOT_PASSWORD")
@@ -303,29 +285,25 @@ public class AuthService {
 
     @Transactional
     public String confirmForgotPassword(VerifyForgotPassRequest request) {
-        LocalCredential credential = localCredentialRepository.findByEmail(request.email()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Email not found"));
+        LocalCredential credential = localCredentialRepository.findByEmail(request.email()).orElseThrow(()-> new ApiException(ErrorCode.EMAIL_NOT_FOUND));
 
         User user = credential.getUser();
 
         if(user.getLocalCredential() == null){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+            throw new ApiException(ErrorCode.USER_NOT_FOUND);
         }
         if(!user.getLocalCredential().getIsVerify()){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email not verified");
+            throw new ApiException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
-        Otp verificationOtp  = otpRepository.findByUserIdAndPurposeAndConsumedFalse(user.getId(), request.verifyRequest().purpose()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "OTP not found"));
+        Otp verificationOtp  = otpRepository.findByUserIdAndPurposeAndConsumedFalse(user.getId(), request.verifyRequest().purpose()).orElseThrow(()-> new ApiException(ErrorCode.OTP_INVALID));
 
         if (verificationOtp.getExpiredAt().isBefore(Instant.now())) {
             otpRepository.delete(verificationOtp);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "OTP expired"
-            );
+            throw new ApiException(ErrorCode.OTP_EXPIRED);
         }
 
         if (!verificationOtp.getOtp().equals(request.verifyRequest().otp())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Invalid OTP"
-            );
+            throw new ApiException(ErrorCode.OTP_INVALID);
         }
 
         verificationOtp.setConsumed(true);

@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.image.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.image.dto.request.CompleteUploadRequest;
 import com.nkduy.restaurant_application.image.dto.request.PresignedUploadRequest;
 import com.nkduy.restaurant_application.image.dto.request.UploadFileRequest;
@@ -15,10 +17,8 @@ import com.nkduy.restaurant_application.user.repository.UserRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
@@ -60,10 +60,7 @@ public class UploadImageService {
     public PresignedUploadResponse requestProductUpload(String id, PresignedUploadRequest request) {
 
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
         return new PresignedUploadResponse(
                 request.files().stream()
                         .map(fileRequest -> generatePresignedUploadItem(user, fileRequest, "product"))
@@ -72,10 +69,7 @@ public class UploadImageService {
     }
     public PresignedUploadResponse requestAvatarUpload(String id,PresignedUploadRequest request) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
         return new PresignedUploadResponse(
                 request.files().stream()
                         .map(fileRequest -> generatePresignedUploadItem(user, fileRequest, "avatar"))
@@ -89,15 +83,14 @@ public class UploadImageService {
         String extension = ALLOWED_TYPES.get(fileRequest.contentType());
 
         if (extension == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Unsupported image type: " + fileRequest.contentType() + " of file named: "+ fileRequest.fileName()
-            );
+            throw new ApiException(ErrorCode.UNSUPPORTED_IMAGE_TYPE,
+                    Map.of("contentType", String.valueOf(fileRequest.contentType()),
+                            "fileName", String.valueOf(fileRequest.fileName())));
         }
         // Validate file size
         if (fileRequest.fileSize() > MAX_FILE_SIZE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "File named: " + fileRequest.fileName() +" exceeds maximum size of 5 MB"
-            );
+            throw new ApiException(ErrorCode.FILE_TOO_LARGE,
+                    Map.of("fileName", String.valueOf(fileRequest.fileName()), "maxMb", MAX_FILE_SIZE / (1024 * 1024)));
         }
 
         // Generate unique object key
@@ -165,12 +158,12 @@ public class UploadImageService {
 
     private CompleteUploadItem confirmSingleUpload(String userId, String uploadId){
         //check exist
-        Upload upload = uploadRepository.findById(uploadId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Upload not found"));
+        Upload upload = uploadRepository.findById(uploadId).orElseThrow(()-> new ApiException(ErrorCode.UPLOAD_NOT_FOUND));
 
 
         //check ownership
         if(!upload.getUser().getId().equals(userId)){
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this upload");
+            throw new ApiException(ErrorCode.UPLOAD_NOT_OWNED);
         }
 
 
@@ -247,17 +240,14 @@ public class UploadImageService {
     }
 
     public String getImageObjectKey(String uploadId){
-        return uploadRepository.findById(uploadId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Upload not found")).getObjectKey();
+        return uploadRepository.findById(uploadId).orElseThrow(()-> new ApiException(ErrorCode.UPLOAD_NOT_FOUND)).getObjectKey();
     }
 
     public List<Upload> getUploads(List<String> uploadIds) {
         List<Upload> uploads = uploadRepository.findAllById(uploadIds);
 
         if (uploads.size() != uploadIds.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "One or more uploads not found"
-            );
+            throw new ApiException(ErrorCode.UPLOAD_NOT_FOUND);
         }
 
         return uploads;

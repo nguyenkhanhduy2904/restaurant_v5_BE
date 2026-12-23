@@ -1,6 +1,7 @@
 package com.nkduy.restaurant_application.voucher2.controller;
 
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.voucher2.dto.request.ClaimVoucherRequest;
 import com.nkduy.restaurant_application.voucher2.dto.request.CreateVoucher2Request;
 import com.nkduy.restaurant_application.voucher2.dto.response.ClaimVoucherResponse;
@@ -37,7 +38,7 @@ public class Voucher2Controller {
         boolean signedIn = auth != null && !(auth instanceof AnonymousAuthenticationToken);
         HttpStatus status = signedIn ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
         return ResponseEntity.status(status)
-                .body(ApiResponse.fail(signedIn ? "Access denied" : "Sign in required"));
+                .body(ApiResponse.fail(signedIn ? ErrorCode.ACCESS_DENIED : ErrorCode.SIGN_IN_REQUIRED));
     }
 
     // Creates a voucher. Admin only.

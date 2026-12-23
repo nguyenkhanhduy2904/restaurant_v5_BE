@@ -1,5 +1,8 @@
 package com.nkduy.restaurant_application.voucher.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
+import java.util.Map;
 import com.nkduy.restaurant_application.mapper.VoucherMapper;
 import com.nkduy.restaurant_application.user.entity.User;
 import com.nkduy.restaurant_application.user.repository.UserRepository;
@@ -12,10 +15,8 @@ import com.nkduy.restaurant_application.voucher.entity.UserDeliveryVoucher;
 import com.nkduy.restaurant_application.voucher.repository.DeliveryVoucherRepository;
 import com.nkduy.restaurant_application.voucher.repository.UserDeliveryVoucherRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -51,16 +52,16 @@ public class DeliveryVoucherService {
 
     private void validateDeliveryVoucherRequest(CreateDeliveryVoucherRequest request) {
         if (request.endAt().isBefore(request.startAt()) || request.endAt().equals(request.startAt())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End date must be after start date");
+            throw new ApiException(ErrorCode.INVALID_DATE_RANGE);
         }
 
         if (deliveryVoucherRepository.existsByCode(request.code())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Voucher code already exists");
+            throw new ApiException(ErrorCode.VOUCHER_CODE_ALREADY_EXISTS);
         }
 
         if ("PERCENTAGE".equalsIgnoreCase(request.discountType())) {
             if (request.discountValue().compareTo(BigDecimal.valueOf(100)) > 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Percentage discount cannot exceed 100%");
+                throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS, Map.of(), "Percentage discount cannot exceed 100%");
             }
         }
     }
@@ -72,12 +73,12 @@ public class DeliveryVoucherService {
 //        }already check by spring security
 
         DeliveryVoucher voucher = deliveryVoucherRepository.findByCode(request.code())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Voucher not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.VOUCHER_NOT_FOUND));
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         if (!"ACTIVE".equalsIgnoreCase(voucher.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not active");
+            throw new ApiException(ErrorCode.VOUCHER_INACTIVE);
         }
 
         Instant now = Instant.now();
@@ -86,15 +87,15 @@ public class DeliveryVoucherService {
 //        }still allow to claim userVoucher before start date( start date is more like when userVoucher is available)
 
         if (voucher.getEndAt() != null && now.isAfter(voucher.getEndAt())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher has expired");
+            throw new ApiException(ErrorCode.VOUCHER_EXPIRED);
         }
 
         if (voucher.getMaxClaim() != null && voucher.getCurrentClaim() != null && voucher.getCurrentClaim() >= voucher.getMaxClaim()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Voucher claim limit reached");
+            throw new ApiException(ErrorCode.VOUCHER_CLAIM_LIMIT_REACHED);
         }
 
         if (userDeliveryVoucherRepository.existsByUserIdAndVoucherId(user.getId(), voucher.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already claimed this userVoucher");
+            throw new ApiException(ErrorCode.VOUCHER_ALREADY_CLAIMED);
         }
 
         voucher.setCurrentClaim(voucher.getCurrentClaim() != null ? voucher.getCurrentClaim() + 1 : 1L);
@@ -142,14 +143,14 @@ public class DeliveryVoucherService {
     @Transactional
     public UserDeliveryVoucher useDeliveryVoucher(String userDeliveryVoucherId, String userId) {
         UserDeliveryVoucher userVoucher = userDeliveryVoucherRepository.findById(userDeliveryVoucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery userVoucher not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.VOUCHER_NOT_FOUND));
 
         if (!userVoucher.getUser().getId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this userVoucher");
+            throw new ApiException(ErrorCode.VOUCHER_NOT_OWNED);
         }
 
         if (!"USABLE".equalsIgnoreCase(userVoucher.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is not in USABLE voucherStatus");
+            throw new ApiException(ErrorCode.VOUCHER_NOT_USABLE);
         }
 
         userVoucher.setStatus("USED");
@@ -159,7 +160,7 @@ public class DeliveryVoucherService {
     @Transactional
     public void cancelDeliveryVoucher(String userDeliveryVoucherId) {
         UserDeliveryVoucher userVoucher = userDeliveryVoucherRepository.findById(userDeliveryVoucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User delivery userVoucher not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.VOUCHER_NOT_FOUND));
 
         userVoucher.setStatus("UNUSED");
         userDeliveryVoucherRepository.save(userVoucher);

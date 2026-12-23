@@ -1,18 +1,17 @@
 package com.nkduy.restaurant_application.exception;
 
 import lombok.Getter;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Getter
-public class InsufficientStockException extends ResponseStatusException {
+public class InsufficientStockException extends ApiException {
     private final String ingredientId;
     private final BigDecimal required;
 
     public InsufficientStockException(String ingredientId, BigDecimal required) {
-        super(HttpStatus.CONFLICT, "Not enough ingredient in stock");
+        super(ErrorCode.INSUFFICIENT_STOCK, Map.of("ingredientId", ingredientId, "required", required));
         this.ingredientId = ingredientId;
         this.required = required;
     }

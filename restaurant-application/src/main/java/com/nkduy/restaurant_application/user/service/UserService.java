@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.user.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.repository.BranchRepository;
 import com.nkduy.restaurant_application.user.dto.request.AddressRequest;
@@ -23,10 +25,8 @@ import com.nkduy.restaurant_application.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -44,13 +44,13 @@ public class UserService {
 
 
     public UserInfoResponse getMe(String id) {
-        User user = userRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
         return userMapper.toUserInfoResponse(user);
     }
 
     @Transactional
     public UserInfoResponse editProfile(String id, UpdateProfileRequest request) {
-        User user = userRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         if (request.displayName()!=null && !request.displayName().isBlank()) {
             user.setDisplayName(request.displayName());
@@ -67,7 +67,7 @@ public class UserService {
 
     @Transactional
     public AvatarChangeResponse changeAvatar(String id, AvatarChangeRequest request) {
-        User user = userRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
         List<Upload> upload = uploadImageService.getUploads(List.of(request.uploadId()));
 
         UserAvatar userAvatar = userAvatarRepository.findByUserId(user.getId()).orElse(UserAvatar.builder().user(user).build());
@@ -101,20 +101,18 @@ public class UserService {
         boolean hasBranch = branchId != null && !branchId.isBlank();
 
         if (!hasStatus && !hasBranch) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nothing to update");
+            throw new ApiException(ErrorCode.NOTHING_TO_UPDATE);
         }
         if (hasStatus && !status.equals("ACTIVE") && !status.equals("INACTIVE")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status");
+            throw new ApiException(ErrorCode.INVALID_STATUS);
         }
 
         StaffBranch staffBranch = staffBranchRepository.findByStaffId(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Staff not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.STAFF_NOT_FOUND));
 
         if (hasBranch && !branchId.equals(staffBranch.getBranch().getId())) {
             Branch branch = branchRepository.findById(branchId)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Branch not found"));
+                    .orElseThrow(() -> new ApiException(ErrorCode.BRANCH_NOT_FOUND));
             staffBranch.setBranch(branch);
         }
 
@@ -128,8 +126,7 @@ public class UserService {
 
     public StaffInfo getMeStaff(String id) {
         StaffBranch staffBranch = staffBranchRepository.findByStaffId(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Staff not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.STAFF_NOT_FOUND));
         return userMapper.toStaffInfoResponse(staffBranch);
 
     }
@@ -137,9 +134,7 @@ public class UserService {
     @Transactional
     public UserInfoResponse addAddress(String id, AddressRequest request) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         // First address automatically becomes default.
         boolean isMain = request.isDefault() != null
@@ -172,16 +167,12 @@ public class UserService {
     @Transactional
     public UserInfoResponse removeAddress(String userId, String addressId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         UserAddress address = user.getAddresses().stream()
                 .filter(a -> a.getId().equals(addressId))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Address not found"
-                ));
+                .orElseThrow(() -> new ApiException(ErrorCode.ADDRESS_NOT_FOUND));
 
         user.removeAddress(address);
 
@@ -194,14 +185,12 @@ public class UserService {
     @Transactional
     public UserInfoResponse setDefaultAddress(String id, String addressId) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         UserAddress target = user.getAddresses().stream()
                 .filter(a -> a.getId().equals(addressId))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Address not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ADDRESS_NOT_FOUND));
 
         // only one default allowed
         user.getAddresses().forEach(a -> a.setIsMain(false));

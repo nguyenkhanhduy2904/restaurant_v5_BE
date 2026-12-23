@@ -1,6 +1,8 @@
 package com.nkduy.restaurant_application.voucher2.service;
 
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.mapper.Voucher2Mapper;
 import com.nkduy.restaurant_application.order2.dto.VoucherCheck;
 import com.nkduy.restaurant_application.order2.dto.VoucherRejectReason;
@@ -21,10 +23,8 @@ import com.nkduy.restaurant_application.voucher2.repository.VoucherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -61,29 +61,32 @@ public class Voucher2Service {
     public CreateVoucher2Response createVoucher(CreateVoucher2Request request) {
         // Check the input first, so a bad request gets a clear 400 and nothing is saved.
         // Name and code are trimmed here, and the trimmed values are what get stored.
-        String name = requireText(request.voucherName(), "Voucher name");
-        String code = requireText(request.code(), "Voucher code");
+        String name = requireText(request.voucherName(), "voucherName", "Voucher name");
+        String code = requireText(request.code(), "code", "Voucher code");
         if(request.maxClaim() == null || request.maxClaim() <= 0){
-            throw badRequest("Max claim must be greater than 0");
+            throw new ApiException(ErrorCode.VALUE_MUST_BE_POSITIVE, Map.of("field", "maxClaim"),
+                    "Max claim must be greater than 0");
         }
         validateTypeAndParams(request);
         if(request.startAt() == null || request.endAt() == null){
-            throw badRequest("Start date and end date are required");
+            throw new ApiException(ErrorCode.FIELD_REQUIRED,
+                    Map.of("field", request.startAt() == null ? "startAt" : "endAt"),
+                    "Start date and end date are required");
         }
 
         if(request.startAt().isAfter(request.endAt())){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start date must be before end date");
+            throw new ApiException(ErrorCode.INVALID_DATE_RANGE);
         }
         if(request.startAt().isBefore(Instant.now())){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start date must be in the future");
+            throw new ApiException(ErrorCode.DATE_IN_PAST, Map.of("field", "startAt"), "Start date must be in the future");
         }
 
         if(request.endAt().isBefore(Instant.now())){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End date must be in the future");
+            throw new ApiException(ErrorCode.DATE_IN_PAST, Map.of("field", "endAt"), "End date must be in the future");
         }
         // A code must be unique: answer 409 before the database rejects it with a vague error.
         if(voucherRepository.findByCode(code).isPresent()){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Voucher code already exists");
+            throw new ApiException(ErrorCode.VOUCHER_CODE_ALREADY_EXISTS);
         }
 
         OrderVoucher orderVoucher = OrderVoucher.builder()
@@ -124,13 +127,15 @@ public class Voucher2Service {
     }
 
     // Returns the trimmed text, or rejects it when it is empty or too long.
-    private String requireText(String value, String field){
+    private String requireText(String value, String field, String label){
         String text = value == null ? "" : value.trim();
         if(text.isEmpty()){
-            throw badRequest(field + " is required");
+            throw new ApiException(ErrorCode.FIELD_REQUIRED, Map.of("field", field), label + " is required");
         }
         if(text.length() > MAX_TEXT_LENGTH){
-            throw badRequest(field + " must be at most " + MAX_TEXT_LENGTH + " characters");
+            throw new ApiException(ErrorCode.FIELD_TOO_LONG,
+                    Map.of("field", field, "max", MAX_TEXT_LENGTH),
+                    label + " must be at most " + MAX_TEXT_LENGTH + " characters");
         }
         return text;
     }
@@ -142,29 +147,25 @@ public class Voucher2Service {
     private void validateTypeAndParams(CreateVoucher2Request request){
         VoucherType type = request.voucherType();
         if(type == null || !TARGET_BY_TYPE.containsKey(type)){
-            throw badRequest("Unsupported voucher type");
+            throw new ApiException(ErrorCode.UNSUPPORTED_VOUCHER_TYPE);
         }
         if(request.voucherTarget() != TARGET_BY_TYPE.get(type)){
-            throw badRequest("Target does not match the voucher type");
+            throw new ApiException(ErrorCode.VOUCHER_TARGET_MISMATCH);
         }
         if(request.params() == null){
-            throw badRequest("Voucher parameters are required");
+            throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS, Map.of(), "Voucher parameters are required");
         }
         // Let the pricing rule of this type check the values (for example percentage 1 to 100).
         try {
             voucherStrategyFactory.getStrategy(type)
                     .validate(objectMapper.valueToTree(request.params()));
         } catch (JacksonException e) {
-            throw badRequest("Invalid voucher parameters");
+            throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS);
         } catch (IllegalArgumentException e) {
-            throw badRequest(e.getMessage());
+            throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS, Map.of(), e.getMessage());
         }
     }
 
-    // Short way to build a 400 error with a message for the app.
-    private static ResponseStatusException badRequest(String message){
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
 
     // Switches a voucher on or off. Only the status is changed; all other fields stay as they are.
     // An INACTIVE voucher cannot be claimed or applied to an order.
@@ -172,11 +173,11 @@ public class Voucher2Service {
     public VoucherResponse updateStatus(String voucherId, String status){
         // Only these two values are allowed.
         if(!"ACTIVE".equals(status) && !"INACTIVE".equals(status)){
-            throw badRequest("Status must be ACTIVE or INACTIVE");
+            throw new ApiException(ErrorCode.INVALID_STATUS, Map.of(), "Status must be ACTIVE or INACTIVE");
         }
         // Answer 404 when no voucher has this id.
         OrderVoucher voucher = voucherRepository.findById(voucherId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Voucher not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.VOUCHER_NOT_FOUND));
 
         voucher.setStatus(status);
         OrderVoucher saved = voucherRepository.save(voucher);
@@ -185,23 +186,23 @@ public class Voucher2Service {
 
     @Transactional
     public ClaimVoucherResponse claimVoucher(String userId, ClaimVoucherRequest request) {
-        OrderVoucher voucher = voucherRepository.findByCode(request.code()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Voucher not found"));
+        OrderVoucher voucher = voucherRepository.findByCode(request.code()).orElseThrow(()-> new ApiException(ErrorCode.VOUCHER_NOT_FOUND));
 
 
-        User user = userRepository.findById(userId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(userId).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         if(userVoucherRepository.existsByUserIdAndVoucherId(userId, voucher.getId())){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Voucher already claimed");
+            throw new ApiException(ErrorCode.VOUCHER_ALREADY_CLAIMED);
         }
 
         if(voucher.getEndAt().isBefore(Instant.now())){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is already expired");
+            throw new ApiException(ErrorCode.VOUCHER_EXPIRED, Map.of(), "Voucher is already expired");
         }
         if(voucher.getStatus().equals("INACTIVE")){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher is inactive");
+            throw new ApiException(ErrorCode.VOUCHER_INACTIVE);
         }
         if(voucher.getMaxClaim() !=null && voucher.getCurrentClaim()>=voucher.getMaxClaim()){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher claim limit reached");
+            throw new ApiException(ErrorCode.VOUCHER_CLAIM_LIMIT_REACHED);
         }
 
         UserOrderVoucher userVoucher = UserOrderVoucher.builder()

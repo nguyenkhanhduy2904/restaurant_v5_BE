@@ -1,11 +1,11 @@
 package com.nkduy.restaurant_application.voucher.service.pricing.strategy;
 
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.Cart;
 import com.nkduy.restaurant_application.voucher.service.pricing.model.DiscountResult;
 import jakarta.validation.Validator;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
@@ -51,10 +51,10 @@ public abstract class AbstractStrategy<P> implements DiscountStrategy {
             paramsObject = strictMapper.convertValue(params, paramsType);
 
         } catch (JacksonException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid userVoucher parameters" + e.getMessage());
+            throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS, Map.of(), "Invalid userVoucher parameters" + e.getMessage());
         }
         if (paramsObject == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voucher params are required");
+            throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS, Map.of(), "Voucher params are required");
         }
 
         var violations = validator.validate(paramsObject);// validate the object
@@ -63,7 +63,7 @@ public abstract class AbstractStrategy<P> implements DiscountStrategy {
             String msg = violations.stream()
                     .map(v -> v.getPropertyPath() + " " + v.getMessage())
                     .collect(Collectors.joining("; "));
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid userVoucher params: " + msg);
+            throw new ApiException(ErrorCode.INVALID_VOUCHER_PARAMS, Map.of(), "Invalid userVoucher params: " + msg);
         }
         return paramsObject;
 

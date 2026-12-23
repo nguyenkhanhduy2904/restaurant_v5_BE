@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.review.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.mapper.ReviewMapper;
 import com.nkduy.restaurant_application.order.repository.OrderitemRepository;
 import com.nkduy.restaurant_application.order2.entity.OrderItem;
@@ -15,10 +17,8 @@ import com.nkduy.restaurant_application.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -68,25 +68,25 @@ public class ReviewService {
         Map<String, OrderItem> orderItemMap = orderItems.stream().collect(Collectors.toMap(OrderItem::getId, orderItem -> orderItem));
 
         if(orderItems.size() != orderItemIds.size()){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more order items not found");
+            throw new ApiException(ErrorCode.ORDER_ITEM_NOT_FOUND);
         }
 
-        User user = userRepository.findById(userId).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = userRepository.findById(userId).orElseThrow(()-> new ApiException(ErrorCode.USER_NOT_FOUND));
 
 
         if(!orderItems.stream().allMatch(orderItem -> orderItem.getOrder().getUser().equals(user))){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more order items not found(actually one of them is not yours, delete this part after testing)");
+            throw new ApiException(ErrorCode.ORDER_ITEM_NOT_FOUND);
         }
 
         // Only food that was actually delivered can be reviewed.
         if(orderItems.stream().anyMatch(orderItem -> orderItem.getOrder().getStatus() != OrderStatus.COMPLETED)){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only completed orders can be reviewed");
+            throw new ApiException(ErrorCode.REVIEW_ORDER_NOT_COMPLETED);
         }
 
         // Safe to check here: we hold the lock, so no one else can add a review
         // for these items until this transaction commits.
         if(reviewRepository.existsByOrderItem_IdIn(orderItemIds)){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "One or more items are already reviewed");
+            throw new ApiException(ErrorCode.REVIEW_ALREADY_POSTED);
         }
 
 
@@ -112,29 +112,27 @@ public class ReviewService {
     private void validate(CreateReviewRequest request) {
         List<OrderItemReviewRequest> reviews = request.orderItemReviews();
         if (reviews == null || reviews.isEmpty()) {
-            throw badRequest("No review to post");
+            throw new ApiException(ErrorCode.REVIEW_EMPTY);
         }
 
         Set<String> seenItemIds = new HashSet<>();
         for (OrderItemReviewRequest review : reviews) {
             if (review == null || review.orderItemId() == null) {
-                throw badRequest("Order item is required");
+                throw new ApiException(ErrorCode.FIELD_REQUIRED, Map.of("field", "orderItemId"));
             }
             // The same item twice in one request would save two reviews for it.
             if (!seenItemIds.add(review.orderItemId())) {
-                throw badRequest("An item appears more than once");
+                throw new ApiException(ErrorCode.REVIEW_DUPLICATE_ITEM);
             }
             if (review.rating() == null || review.rating() < MIN_RATING || review.rating() > MAX_RATING) {
-                throw badRequest("Rating must be from " + MIN_RATING + " to " + MAX_RATING);
+                throw new ApiException(ErrorCode.REVIEW_RATING_OUT_OF_RANGE,
+                        Map.of("min", MIN_RATING, "max", MAX_RATING));
             }
             if (review.comment() != null && review.comment().length() > MAX_COMMENT_LENGTH) {
-                throw badRequest("Comment is longer than " + MAX_COMMENT_LENGTH + " characters");
+                throw new ApiException(ErrorCode.FIELD_TOO_LONG,
+                        Map.of("field", "comment", "max", MAX_COMMENT_LENGTH));
             }
         }
-    }
-
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
     public Page<OrderItemReviewResponse> getReviewsByProduct(String productId, Pageable pageable) {

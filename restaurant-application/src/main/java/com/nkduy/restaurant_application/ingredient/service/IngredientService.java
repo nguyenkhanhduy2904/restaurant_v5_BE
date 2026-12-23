@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.ingredient.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.ingredient.dto.model.IngredientDto;
 import com.nkduy.restaurant_application.ingredient.dto.request.CreateIngredientRequest;
 import com.nkduy.restaurant_application.ingredient.dto.request.ImportIngredient;
@@ -15,10 +17,8 @@ import com.nkduy.restaurant_application.mapper.IngredientMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -48,7 +48,7 @@ public class IngredientService {
     @Transactional
     public CreateIngredientResponse createIngredient(CreateIngredientRequest request) {
         if(ingredientRepository.existsByNameIgnoreCase(request.name())){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ingredient already exists");
+            throw new ApiException(ErrorCode.INGREDIENT_ALREADY_EXISTS);
         }
         Ingredient newIngred = Ingredient.builder()
 
@@ -66,7 +66,7 @@ public class IngredientService {
 
 
     public UpdateIngredientResponse updateIngredient(String id, UpdateIngredientRequest request) {
-        Ingredient ingredient = ingredientRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
+        Ingredient ingredient = ingredientRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.INGREDIENT_NOT_FOUND));
 
         if(request.name() != null && !request.name().isBlank()){
             ingredient.setName(request.name());

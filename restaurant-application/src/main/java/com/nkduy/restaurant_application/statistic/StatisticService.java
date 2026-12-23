@@ -1,5 +1,8 @@
 package com.nkduy.restaurant_application.statistic;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
+import java.util.Map;
 import com.nkduy.restaurant_application.branch.dto.response.BranchInfoResponse;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.repository.BranchRepository;
@@ -18,10 +21,8 @@ import com.nkduy.restaurant_application.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -113,9 +114,7 @@ public class StatisticService {
 
     private void validateDateRange(Instant from, Instant to) {
         if (from != null && to != null && from.isAfter(to)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "'from' must be before or equal to 'to'"
-            );
+            throw new ApiException(ErrorCode.INVALID_DATE_RANGE, Map.of(), "'from' must be before or equal to 'to'");
         }
     }
 }

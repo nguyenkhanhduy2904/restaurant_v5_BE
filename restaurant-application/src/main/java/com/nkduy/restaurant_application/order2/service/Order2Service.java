@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.order2.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.branch.entity.Branch;
 import com.nkduy.restaurant_application.branch.entity.BranchStatus;
 import com.nkduy.restaurant_application.branch.repository.BranchRepository;
@@ -41,10 +43,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -250,12 +250,13 @@ public class Order2Service {
     @Transactional
     public OrderCreateResponse createOrder(String userId,OrderCreateRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Can't find user"));
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 
         OrderPreviewRequest pr = request.previewRequest();
         Quote q = buildQuote(pr, userId);
         if (!q.ready()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            throw new ApiException(ErrorCode.ORDER_NOT_READY,
+                    Map.of("errors", q.errors().stream().map(e -> e.code().name()).distinct().toList()),
                     "Invalid order preview request errors: " + q.errors());
         }
 
@@ -370,9 +371,9 @@ public class Order2Service {
     }
 
     public OrderDetailResponse getMyOrderDetail(String id, String userId) {
-        Order order = order2Repository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = order2Repository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.ORDER_NOT_FOUND));
         if(!order.getUser().getId().equals(userId)){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found (this order is not yours, delete this part after testing)");
+            throw new ApiException(ErrorCode.ORDER_NOT_FOUND);
         }
         // Tells the app which lines can still be reviewed.
         return order2Mapper.toOrderDetailResponse(
@@ -381,7 +382,7 @@ public class Order2Service {
 
     @Transactional(readOnly = true)
     public OrderDetailResponse getStaffOrderDetail(String id) {
-        Order order = order2Repository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = order2Repository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.ORDER_NOT_FOUND));
 
         Map<String, ItemStock> stockResult = checkStock(order);
 
@@ -436,12 +437,12 @@ public class Order2Service {
     @Transactional
     public OrderDetailResponse cancelOrder(String userId, String id) {
         paymentRepository.findByOrderIdForUpdate(id); // lock first, see PaymentRepository
-        Order order = order2Repository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = order2Repository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.ORDER_NOT_FOUND));
         if(!order.getUser().getId().equals(userId)){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found (this order is not yours, delete this part after testing)");
+            throw new ApiException(ErrorCode.ORDER_NOT_FOUND);
         }
         if(order.getStatus() != OrderStatus.PENDING){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Can't cancel order in this voucherStatus");
+            throw new ApiException(ErrorCode.ORDER_CANNOT_BE_CANCELLED);
         }
         order.setStatus(OrderStatus.CANCELLED);
 
@@ -463,12 +464,12 @@ public class Order2Service {
     public OrderDetailResponse updateStatus(String userId, String id, OrderStatus status) {
         paymentRepository.findByOrderIdForUpdate(id); // lock first, see PaymentRepository
         Order order = order2Repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND));
 
         OrderStatus oldStatus = order.getStatus();
 
         if (!oldStatus.canMoveTo(status)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Can't move order to this status");
+            throw new ApiException(ErrorCode.ORDER_STATUS_CHANGE_NOT_ALLOWED);
         }
 
         Payment payment = order.getPayment();
@@ -477,7 +478,7 @@ public class Order2Service {
 
         if (oldStatus == OrderStatus.PENDING && status == OrderStatus.PREPARING) {
             if (vnPay && !paid) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Order has not been paid yet");
+                throw new ApiException(ErrorCode.ORDER_NOT_PAID);
             }
             deductIngredients(order);
         }

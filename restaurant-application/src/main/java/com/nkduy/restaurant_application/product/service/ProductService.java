@@ -1,5 +1,7 @@
 package com.nkduy.restaurant_application.product.service;
 
+import com.nkduy.restaurant_application.exception.ApiException;
+import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.branch.service.BranchProductService;
 import com.nkduy.restaurant_application.image.service.StorageUrlService;
 import com.nkduy.restaurant_application.image.service.UploadImageService;
@@ -24,10 +26,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -62,7 +62,7 @@ public class ProductService {
         List<Tag> foundTags = tagRepository.findAllById(request.tagIds());
 
         if(foundTags.size() != request.tagIds().size()){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
+            throw new ApiException(ErrorCode.TAG_NOT_FOUND);
         }
 
         //create product entity
@@ -132,7 +132,7 @@ public class ProductService {
 
 
     public ProductIngredient buildProductIngredient(ProductSize productSize, ProductIngredientRequest request){
-        Ingredient ingredient = ingredientRepository.findById(request.ingredientId()).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found"));
+        Ingredient ingredient = ingredientRepository.findById(request.ingredientId()).orElseThrow(()-> new ApiException(ErrorCode.INGREDIENT_NOT_FOUND));
 
         return ProductIngredient.builder()
 
@@ -248,7 +248,7 @@ public class ProductService {
         String name = request.name().toLowerCase(Locale.ROOT);
 
         if(tagRepository.existsByName(name)){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tag already exists");
+            throw new ApiException(ErrorCode.TAG_ALREADY_EXISTS);
         }
         Tag newTag = Tag.builder()
                 .name(name)
@@ -271,7 +271,7 @@ public class ProductService {
 
     @Transactional
     public TagResponse updateTag(String id, UpdateTagRequest request) {
-        Tag tag = tagRepository.findById(id).orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tag not found"));
+        Tag tag = tagRepository.findById(id).orElseThrow(()-> new ApiException(ErrorCode.TAG_NOT_FOUND));
         if(request.name() != null && !request.name().isBlank()){
             tag.setName(request.name().toLowerCase(Locale.ROOT));
         }
@@ -399,7 +399,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public ProductDetailResponse getProductById(String id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.PRODUCT_NOT_FOUND));
 
         return productMapper.toProductDetailResponse(product);
     }
@@ -408,7 +408,7 @@ public class ProductService {
     public Page<ProductSummaryResponse> getBestSeller(Pageable pageable, Instant from, Instant to) {
         Page<Product> products;
         if (from == null || to == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from and to must be provided");
+            throw new ApiException(ErrorCode.DATE_RANGE_REQUIRED);
         }
         products = productRepository.findBestSellingProducts(from, to, OrderStatus.COMPLETED, pageable);
         return products.map(product -> {
@@ -431,10 +431,7 @@ public class ProductService {
             Integer fromLastDays
     ) {
         if (fromLastDays == null || fromLastDays <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "fromLastDays must be greater than 0"
-            );
+            throw new ApiException(ErrorCode.VALUE_MUST_BE_POSITIVE, Map.of("field", "fromLastDays"));
         }
 
         Instant from = Instant.now().minus(fromLastDays, ChronoUnit.DAYS);
@@ -462,12 +459,12 @@ public class ProductService {
     @Transactional
     public ProductDetailResponse updateMetaData(String productId, ProductMetaData request) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.PRODUCT_NOT_FOUND));
 
         Set<String> tagIds = new HashSet<>(request.tagIds());
         List<Tag> tags = tagRepository.findAllById(tagIds);
         if (tags.size() != tagIds.size()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "One or more tags not found");
+            throw new ApiException(ErrorCode.TAG_NOT_FOUND);
         }
 
         product.setName(request.name());
@@ -484,7 +481,7 @@ public class ProductService {
     public ProductDetailResponse updateProductOptions(String productId, @Valid UpdateProductOptionRequest request) {
 
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.PRODUCT_NOT_FOUND));
         product.getOptions().clear();
         request.options().forEach(dto ->
                 product.getOptions().add(buildProductOption(product, dto)));
@@ -497,7 +494,7 @@ public class ProductService {
     @Transactional
     public ProductDetailResponse updateProductSize(String productId, UpdateProductSizeRequest request) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.PRODUCT_NOT_FOUND));
 
         product.getActiveSizes().forEach(size -> size.setActive(false));
 
@@ -511,7 +508,7 @@ public class ProductService {
     @Transactional
     public ProductDetailResponse updateProductImage(String productId, UpdateProductImageRequest request) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.PRODUCT_NOT_FOUND));
 
         Map<String, ProductImage> old = product.getImages().stream()
                 .collect(Collectors.toMap(ProductImage::getId, Function.identity()));
