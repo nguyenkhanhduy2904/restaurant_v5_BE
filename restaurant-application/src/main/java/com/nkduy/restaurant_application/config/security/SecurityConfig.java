@@ -60,7 +60,9 @@ public class SecurityConfig {
                                 // called by VNPay, which checks its own signature
                                 "/api/v1/vnpay/ipn",
                                 "/api/v1/payments/vnpay/ipn",
-                                "/api/v1/vnpay/return"
+                                "/api/v1/vnpay/return",
+                                "/api/v1/product",
+                                "/api/v1/product/*"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
