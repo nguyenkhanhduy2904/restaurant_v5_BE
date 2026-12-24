@@ -454,6 +454,8 @@ public class Order2Service {
             } else if (payment.getPaymentStatus() == PaymentStatus.PENDING) {
                 payment.setPaymentStatus(PaymentStatus.CANCELLED);
             }
+        } else if (payment != null && payment.getPaymentStatus() == PaymentStatus.PENDING) {
+            payment.setPaymentStatus(PaymentStatus.CANCELLED); // COD: no cash will be collected
         }
 
         order2Repository.saveAndFlush(order);
@@ -501,6 +503,15 @@ public class Order2Service {
         // rejected or undeliverable after paying: the money is refunded by hand
         if (paid && (status == OrderStatus.REJECTED || status == OrderStatus.DELIVERY_FAILED)) {
             payment.setRefundStatus("REQUIRED");
+        }
+
+        // cash is collected on delivery, so the order's outcome settles a COD payment
+        if (payment != null && payment.getPaymentMethod() == PaymentMethod.COD) {
+            if (status == OrderStatus.COMPLETED) {
+                payment.setPaymentStatus(PaymentStatus.COMPLETED);
+            } else if (status == OrderStatus.DELIVERY_FAILED) {
+                payment.setPaymentStatus(PaymentStatus.CANCELLED);
+            }
         }
 
         order2Repository.saveAndFlush(order);
