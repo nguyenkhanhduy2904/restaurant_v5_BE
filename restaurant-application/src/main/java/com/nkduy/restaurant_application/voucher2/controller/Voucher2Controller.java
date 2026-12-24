@@ -1,7 +1,6 @@
 package com.nkduy.restaurant_application.voucher2.controller;
 
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
-import com.nkduy.restaurant_application.exception.ErrorCode;
 import com.nkduy.restaurant_application.voucher2.dto.request.ClaimVoucherRequest;
 import com.nkduy.restaurant_application.voucher2.dto.request.CreateVoucher2Request;
 import com.nkduy.restaurant_application.voucher2.dto.response.ClaimVoucherResponse;
@@ -14,13 +13,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -28,18 +22,6 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class Voucher2Controller {
     private final Voucher2Service voucher2Service;
-
-    // Turns a failed role check into the right status code:
-    //   401 = no valid token (missing, expired or invalid), 403 = signed in but not an admin.
-    // The 401 matters because the app only refreshes its token when it gets a 401.
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAccessDenied() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean signedIn = auth != null && !(auth instanceof AnonymousAuthenticationToken);
-        HttpStatus status = signedIn ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
-        return ResponseEntity.status(status)
-                .body(ApiResponse.fail(signedIn ? ErrorCode.ACCESS_DENIED : ErrorCode.SIGN_IN_REQUIRED));
-    }
 
     // Creates a voucher. Admin only.
     @PreAuthorize("hasRole('ADMIN')")

@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.user.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.user.dto.StaffInfo;
 import com.nkduy.restaurant_application.user.dto.request.AddressRequest;
@@ -46,6 +47,7 @@ public class UserController {
     }
 
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/staff")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Page<StaffInfo>> getStaff(
@@ -60,6 +62,7 @@ public class UserController {
         return ApiResponse.ok(userService.getStaff(status, branchId, name,  pageable));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/staff/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<StaffInfo> updateStaff(

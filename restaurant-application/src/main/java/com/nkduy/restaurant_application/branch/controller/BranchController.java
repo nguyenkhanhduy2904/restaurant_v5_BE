@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.branch.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.branch.dto.request.CreateBranchRequest;
 import com.nkduy.restaurant_application.branch.dto.request.UpdateBranchRequest;
@@ -24,6 +25,7 @@ import static org.springframework.data.domain.Sort.Direction.ASC;
 public class BranchController {
     private final BranchService branchService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateBranchResponse> createBranch(@Valid @RequestBody CreateBranchRequest request){
@@ -45,6 +47,7 @@ public class BranchController {
         return ApiResponse.ok(branchService.getAllBranchByStatus(status, name, pageable));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<BranchInfoResponse> updateBranch(@PathVariable String id, @Valid @RequestBody UpdateBranchRequest request){

@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.image.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.image.dto.request.CompleteUploadRequest;
 import com.nkduy.restaurant_application.image.dto.request.PresignedUploadRequest;
@@ -19,6 +20,7 @@ public class UploadImageController {
 
     private final UploadImageService uploadImageService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/product")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<PresignedUploadResponse> requestProductUpload(@AuthenticationPrincipal String id, @Valid @RequestBody PresignedUploadRequest request){

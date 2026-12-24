@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.ingredient.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.ingredient.dto.model.IngredientDto;
 import com.nkduy.restaurant_application.ingredient.dto.request.CreateIngredientRequest;
@@ -44,6 +45,7 @@ public class IngredientController {
 
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<CreateIngredientResponse> createIngredient(@Valid @RequestBody CreateIngredientRequest request){
@@ -51,6 +53,7 @@ public class IngredientController {
 
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<UpdateIngredientResponse> updateIngredient(@PathVariable String id, @Valid @RequestBody UpdateIngredientRequest request){
@@ -63,12 +66,14 @@ public class IngredientController {
         return ApiResponse.ok(ingredientService.getList(request));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @PatchMapping("/import")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<IngredientDto> importIngredient(@RequestBody ImportIngredient importIngredient){
         return ApiResponse.ok(ingredientService.importIngredient(importIngredient));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @GetMapping("/{branchId}/ingredients")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Page<BranchIngredientDto>> getBranchIngredients(@PathVariable String branchId, @PageableDefault(

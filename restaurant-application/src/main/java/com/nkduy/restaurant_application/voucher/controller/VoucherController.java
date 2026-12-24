@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.voucher.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.voucher.dto.request.CreateDeliveryVoucherRequest;
 import com.nkduy.restaurant_application.voucher.dto.request.CreateOrderVoucherRequest;
@@ -29,6 +30,7 @@ public class VoucherController {
     private final OrderVoucherAdminService orderVoucherAdminServiceService;
     private final UserOrderVoucherService userOrderVoucherService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/order/create")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateOrderVoucherResponse> createOrderVoucher(@Valid @RequestBody CreateOrderVoucherRequest request){

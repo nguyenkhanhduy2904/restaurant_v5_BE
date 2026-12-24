@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.product.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.product.dto.request.*;
 import com.nkduy.restaurant_application.product.dto.request.newpackage.CreateProductRequest;
@@ -25,6 +26,7 @@ public class ProductController {
     private final ProductService productService;
 
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create-product")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request){
@@ -36,6 +38,7 @@ public class ProductController {
 
 
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create-tag")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TagResponse> createTag(@Valid @RequestBody CreateTagRequest request){
@@ -111,12 +114,14 @@ public class ProductController {
         return ApiResponse.ok(productService.getTagList(request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/tag/{id}")
     public ApiResponse<TagResponse> updateTag(@PathVariable String id, @Valid @RequestBody UpdateTagRequest request){
         return ApiResponse.ok(productService.updateTag(id, request));
     }
 
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/product/{productId}/meta-data")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<ProductDetailResponse> updateProductMetaData(@PathVariable String productId,@Valid @RequestBody ProductMetaData request){
@@ -124,18 +129,21 @@ public class ProductController {
 
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/product/{productId}/options")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<ProductDetailResponse>updateProductOptions(@PathVariable String productId, @Valid @RequestBody UpdateProductOptionRequest request){
         return ApiResponse.ok(productService.updateProductOptions(productId, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/product/{productId}/sizes")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<ProductDetailResponse> updateProductSizes(@PathVariable String productId, @Valid @RequestBody UpdateProductSizeRequest request){
         return ApiResponse.ok(productService.updateProductSize(productId, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/product/{productId}/images")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<ProductDetailResponse> updateProductImage(@PathVariable String productId, @Valid @RequestBody UpdateProductImageRequest request){

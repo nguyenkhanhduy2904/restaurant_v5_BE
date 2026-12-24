@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.auth.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.auth.dto.request.*;
 import com.nkduy.restaurant_application.auth.dto.response.AuthResponse;
@@ -23,6 +24,7 @@ public class AuthController {
     public ApiResponse<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ApiResponse.ok(authService.register(request));
     }
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/register-admin")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<AuthResponse> registerAdmin(@Valid @RequestBody RegisterRequest request) {
@@ -47,6 +49,7 @@ public class AuthController {
     }
 
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{branchId}/register-staff")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<UserInfoResponse> registerStaff(@RequestBody RegisterRequest request, @PathVariable String branchId ){
@@ -78,6 +81,7 @@ public class AuthController {
         return ApiResponse.ok(authService.changePass(id, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/mail/test")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<String> testEmailService(@RequestParam String email ,@RequestParam String subject, @RequestParam String content){

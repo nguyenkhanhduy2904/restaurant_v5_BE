@@ -1,5 +1,6 @@
 package com.nkduy.restaurant_application.statistic;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.product.dto.response.StatisticResponse;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ public class StatisticController {
     private final StatisticService statisticService;
 
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/statistic-info")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<StatisticResponse> getStatisticInfo(

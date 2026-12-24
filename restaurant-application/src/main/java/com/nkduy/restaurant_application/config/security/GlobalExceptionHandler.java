@@ -1,5 +1,8 @@
 package com.nkduy.restaurant_application.config.security;
 
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import com.nkduy.restaurant_application.auth.dto.ApiResponse;
 import com.nkduy.restaurant_application.exception.ApiException;
 import com.nkduy.restaurant_application.exception.ErrorCode;
@@ -76,7 +79,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
-        return respond(ErrorCode.ACCESS_DENIED);
+        // 401 = no valid token, 403 = signed in with the wrong role.
+        // The app only refreshes its token when it gets a 401.
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean signedIn = auth != null && !(auth instanceof AnonymousAuthenticationToken);
+        return respond(signedIn ? ErrorCode.ACCESS_DENIED : ErrorCode.SIGN_IN_REQUIRED);
     }
 
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
