@@ -21,8 +21,10 @@ public interface BranchRepository extends JpaRepository<Branch, String> {
     Page<Branch> findByStatusAndNameContainingIgnoreCase(BranchStatus status, String name, Pageable pageable);
 
     // BranchRepository
+    // The @Param name must match the :status placeholder in the query,
+    // otherwise the call fails at runtime with "No argument for named parameter".
     @Query("select b.id from Branch b where b.status = :status")
-    List<String> findIdsByStatus(@Param("voucherStatus") BranchStatus status);
+    List<String> findIdsByStatus(@Param("status") BranchStatus status);
 
     @Query("""
     SELECT o.branch
